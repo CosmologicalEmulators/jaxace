@@ -340,23 +340,23 @@ class TestRealTrainedEmulators:
     def sigma8_emulator(self):
         """Load sigma8 basis emulator from artifact."""
         from jaxace import load_trained_emulator_from_artifact
-        return load_trained_emulator_from_artifact('ACE_mnuw0wacdm_sigma8_basis')
+        return load_trained_emulator_from_artifact('mnuw0waCDM_onemassiveneutrino_sigma8')
 
     def test_load_sigma8_emulator_from_artifact(self, sigma8_emulator):
         """Test loading the sigma8 basis emulator from artifact."""
         assert isinstance(sigma8_emulator, GenericEmulator)
 
-        # Check dimensions (9 inputs, 7 outputs)
+        # Check dimensions (9 inputs, 11 outputs)
         assert sigma8_emulator.in_minmax.shape[0] == 9
-        assert sigma8_emulator.out_minmax.shape[0] == 7
+        assert sigma8_emulator.out_minmax.shape[0] == 11
 
     def test_evaluate_sigma8_emulator(self, sigma8_emulator):
         """Test evaluation with sigma8 emulator."""
-        # Parameters: z, sigma8, ns, H0, ombh2, omch2, Mν, w0, wa
-        input_params = np.array([0.5, 0.8, 0.96, 67.0, 0.022, 0.12, 0.06, -1.0, 0.0])
+        # Parameters: z, sigma8, ns, H0, ombh2, omch2, w0, wa, Neff
+        input_params = np.array([0.5, 0.8, 0.96, 67.0, 0.022, 0.12, -1.0, 0.0, 3.044])
         result = sigma8_emulator.run_emulator(input_params)
 
-        assert result.shape == (7,)
+        assert result.shape == (11,)
         assert np.all(np.isfinite(result))
 
 

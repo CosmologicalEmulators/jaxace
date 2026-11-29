@@ -131,8 +131,8 @@ def list_emulators() -> List[str]:
     Examples
     --------
     >>> import jaxace
-    >>> jaxace.list_emulators()
-    ['ACE_mnuw0wacdm_sigma8_basis', 'ACE_mnuw0wacdm_ln10As_basis']
+    >>> 'mnuOkLCDM_onemassiveneutrino_sigma8' in jaxace.list_emulators()
+    True
     """
     manager = _get_artifact_manager()
     if manager is None:
@@ -159,7 +159,7 @@ def get_emulator(name: str, download: bool = True) -> GenericEmulator:
     Examples
     --------
     >>> import jaxace
-    >>> emu = jaxace.get_emulator('ACE_mnuw0wacdm_sigma8_basis')
+    >>> emu = jaxace.get_emulator('mnuw0waCDM_onemassiveneutrino_sigma8')
     >>> output = emu.run_emulator(input_params)
     """
     if name in trained_emulators:

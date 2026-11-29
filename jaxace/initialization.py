@@ -321,6 +321,13 @@ def load_trained_emulator(
     with open(nn_setup_path, 'r') as f:
         nn_dict = json.load(f)
 
+    schema_path = os.path.join(path, "schema.json")
+    if os.path.isfile(schema_path):
+        with open(schema_path) as stream:
+            schema = json.load(stream)
+        if "thermal" in schema:
+            nn_dict.setdefault("emulator_description", {})["neutrino_prescription"] = schema["thermal"]
+
     weights_path = os.path.join(path, weights_file)
     weights = np.load(weights_path)
 
@@ -373,12 +380,12 @@ def load_trained_emulator_from_artifact(
 
     Example:
         >>> # Load from default Artifacts.toml
-        >>> emu = load_trained_emulator_from_artifact("ACE_mnuw0wacdm_sigma8_basis")
+        >>> emu = load_trained_emulator_from_artifact("mnuw0waCDM_onemassiveneutrino_sigma8")
         >>> output = emu.run_emulator(input_params)
         >>>
         >>> # Load from custom Artifacts.toml
         >>> emu = load_trained_emulator_from_artifact(
-        ...     "ACE_mnuw0wacdm_sigma8_basis",
+        ...     "mnuw0waCDM_onemassiveneutrino_sigma8",
         ...     artifacts_toml="/path/to/Artifacts.toml"
         ... )
 

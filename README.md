@@ -45,36 +45,28 @@ output = emulator(input_data)  # Auto-JIT + batch detection
 
 ### Included trained generic emulators
 
-`jaxace` ships artifact definitions for the official `300303` trained
-`GenericEmulator` pair:
-
-- `ACE_mnuw0wacdm_sigma8_basis`
-- `ACE_mnuw0wacdm_ln10As_basis`
-
-They can be loaded directly from the package artifact registry. The first call
-downloads and caches the emulator; later calls reuse the local cache.
+The registry contains 16 [scalar emulators](https://doi.org/10.5281/zenodo.24639058).
+Keys have the form `<cosmology>_<neutrinos>[_freeYHe]_<amplitude>`:
+`mnuw0waCDM` or `mnuOkLCDM`, `onemassiveneutrino` or `threedegenerateneutrinos`,
+and `ln10As` or `sigma8` (total matter at redshift zero). Omit `_freeYHe` for
+CLASS-default helium. The thermal prescription is in the emulator description,
+not its key. These models predict **11 outputs**, not the retired pair's seven;
+consult `schema.json` for the ordered features and labels. Internal validation
+is not an independent accuracy test; some fits predict nonpositive distances.
 
 ```python
-import jaxace
 import numpy as np
-
-# Input order for the sigma8-basis emulator:
-# z, sigma8, ns, H0, ombh2, omch2, Mnu, w0, wa
-emu = jaxace.get_emulator("ACE_mnuw0wacdm_sigma8_basis")
-params = np.array([0.5, 0.8, 0.96, 67.0, 0.022, 0.12, 0.06, -1.0, 0.0])
-output = emu.run_emulator(params)
-
-# The ln10As-basis emulator uses ln10As in the second slot instead of sigma8:
-emu_ln10As = jaxace.get_emulator("ACE_mnuw0wacdm_ln10As_basis")
-params_ln10As = np.array([0.5, 3.044, 0.96, 67.0, 0.022, 0.12, 0.06, -1.0, 0.0])
-output_ln10As = emu_ln10As.run_emulator(params_ln10As)
+import jaxace
+models = jaxace.trained_emulators
+names = sorted(models.keys())  # loaded models
+emu = models["mnuw0waCDM_onemassiveneutrino_sigma8"]
+# z, sigma8_m_0, ns, H0, omega_b, omega_c, w0, wa, Neff
+output = emu.run_emulator(np.array([0.5, 0.8, 0.96, 67.0, 0.022, 0.12, -1.0, 0.0, 3.044]))
 ```
 
-Available artifact-backed emulators can be listed with:
-
-```python
-jaxace.list_emulators()
-```
+Set `JAXACE_NO_AUTO_DOWNLOAD=1` before import to skip automatic loading.
+`jaxace.list_emulators()` still lists all available models; `jaxace.get_emulator(name)`
+loads one on demand and caches it in the same dictionary.
 
 ## Three-mass backgrounds, Neff, and growth sources
 
