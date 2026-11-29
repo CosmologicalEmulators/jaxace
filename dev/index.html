@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -912,36 +912,30 @@ the jaxace-only comparison against CLASS, see
 </span><span id="__span-2-23"><a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a><span class="n">output</span> <span class="o">=</span> <span class="n">emulator</span><span class="p">(</span><span class="n">input_data</span><span class="p">)</span>
 </span></code></pre></div>
 <h2 id="included-trained-generic-emulators">Included Trained Generic Emulators<a class="headerlink" href="#included-trained-generic-emulators" title="Permanent link">&para;</a></h2>
-<p><code>jaxace</code> includes artifact definitions for the official <code>300303</code>
-<code>GenericEmulator</code> pair:</p>
-<ul>
-<li><code>ACE_mnuw0wacdm_sigma8_basis</code></li>
-<li><code>ACE_mnuw0wacdm_ln10As_basis</code></li>
-</ul>
-<p>Load them by name from the package artifact registry:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">jaxace</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="c1"># Input order for the sigma8-basis emulator:</span>
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="c1"># z, sigma8, ns, H0, ombh2, omch2, Mnu, w0, wa</span>
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="n">emu</span> <span class="o">=</span> <span class="n">jaxace</span><span class="o">.</span><span class="n">get_emulator</span><span class="p">(</span><span class="s2">"ACE_mnuw0wacdm_sigma8_basis"</span><span class="p">)</span>
-</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="n">params</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.8</span><span class="p">,</span> <span class="mf">0.96</span><span class="p">,</span> <span class="mf">67.0</span><span class="p">,</span> <span class="mf">0.022</span><span class="p">,</span> <span class="mf">0.12</span><span class="p">,</span> <span class="mf">0.06</span><span class="p">,</span> <span class="o">-</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">])</span>
-</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="n">output</span> <span class="o">=</span> <span class="n">emu</span><span class="o">.</span><span class="n">run_emulator</span><span class="p">(</span><span class="n">params</span><span class="p">)</span>
-</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>
-</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="c1"># The ln10As-basis emulator uses ln10As in the second slot instead of sigma8:</span>
-</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="n">emu_ln10As</span> <span class="o">=</span> <span class="n">jaxace</span><span class="o">.</span><span class="n">get_emulator</span><span class="p">(</span><span class="s2">"ACE_mnuw0wacdm_ln10As_basis"</span><span class="p">)</span>
-</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="n">params_ln10As</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">3.044</span><span class="p">,</span> <span class="mf">0.96</span><span class="p">,</span> <span class="mf">67.0</span><span class="p">,</span> <span class="mf">0.022</span><span class="p">,</span> <span class="mf">0.12</span><span class="p">,</span> <span class="mf">0.06</span><span class="p">,</span> <span class="o">-</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">])</span>
-</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="n">output_ln10As</span> <span class="o">=</span> <span class="n">emu_ln10As</span><span class="o">.</span><span class="n">run_emulator</span><span class="p">(</span><span class="n">params_ln10As</span><span class="p">)</span>
+<p>The registry contains 16 <a href="https://doi.org/10.5281/zenodo.24639058">scalar emulators</a>.
+Keys have the form <code>&lt;cosmology&gt;_&lt;neutrinos&gt;[_freeYHe]_&lt;amplitude&gt;</code>:
+<code>mnuw0waCDM</code> or <code>mnuOkLCDM</code>, <code>onemassiveneutrino</code> or <code>threedegenerateneutrinos</code>,
+and <code>ln10As</code> or <code>sigma8</code> (total matter at redshift zero). Omit <code>_freeYHe</code> for
+CLASS-default helium. The thermal prescription is in the emulator description,
+not its key. These models predict <strong>11 outputs</strong>, not the retired pair's seven;
+consult <code>schema.json</code> for the ordered features and labels. Internal validation
+is not an independent accuracy test; some fits predict nonpositive distances.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">jaxace</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">models</span> <span class="o">=</span> <span class="n">jaxace</span><span class="o">.</span><span class="n">trained_emulators</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">names</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">models</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span>  <span class="c1"># loaded models</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="n">emu</span> <span class="o">=</span> <span class="n">models</span><span class="p">[</span><span class="s2">"mnuw0waCDM_onemassiveneutrino_sigma8"</span><span class="p">]</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="c1"># z, sigma8_m_0, ns, H0, omega_b, omega_c, w0, wa, Neff</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="n">output</span> <span class="o">=</span> <span class="n">emu</span><span class="o">.</span><span class="n">run_emulator</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.8</span><span class="p">,</span> <span class="mf">0.96</span><span class="p">,</span> <span class="mf">67.0</span><span class="p">,</span> <span class="mf">0.022</span><span class="p">,</span> <span class="mf">0.12</span><span class="p">,</span> <span class="o">-</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">3.044</span><span class="p">]))</span>
 </span></code></pre></div>
-<p>The first call downloads and caches the emulator. To see the available
-artifact-backed emulators:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">jaxace</span><span class="o">.</span><span class="n">list_emulators</span><span class="p">()</span>
-</span></code></pre></div>
+<p>Set <code>JAXACE_NO_AUTO_DOWNLOAD=1</code> before import to skip automatic loading.
+<code>jaxace.list_emulators()</code> still lists all available models; <code>jaxace.get_emulator(name)</code>
+loads one on demand and caches it in the same dictionary.</p>
 <h2 id="postprocessing-api">Postprocessing API<a class="headerlink" href="#postprocessing-api" title="Permanent link">&para;</a></h2>
 <p>Since version 0.6.0, custom <code>GenericEmulator</code> postprocessing follows the same
 signature as <code>AbstractCosmologicalEmulators.jl</code>:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">postprocessing</span><span class="p">(</span><span class="n">input_params</span><span class="p">,</span> <span class="n">output</span><span class="p">,</span> <span class="n">emulator</span><span class="p">):</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>    <span class="k">return</span> <span class="n">output</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">postprocessing</span><span class="p">(</span><span class="n">input_params</span><span class="p">,</span> <span class="n">output</span><span class="p">,</span> <span class="n">emulator</span><span class="p">):</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>    <span class="k">return</span> <span class="n">output</span>
 </span></code></pre></div>
 <p><code>load_trained_emulator</code> expects <code>postprocessing.py</code> to define a function with
 that signature. Older four-argument postprocessing functions with
