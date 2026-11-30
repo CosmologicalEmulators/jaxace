@@ -40,8 +40,7 @@ def main():
     f = cosmo.f_z(z)
 
     print("Computing Hubble parameter...")
-    E_z = jaxace.E_z(z, cosmo.omega_b + cosmo.omega_c, cosmo.h,
-                     mν=cosmo.m_nu, w0=cosmo.w0, wa=cosmo.wa)
+    E_z = cosmo.E_z(z)
     H_z = 100 * cosmo.h * E_z  # H(z) in km/s/Mpc
 
     # Create plots

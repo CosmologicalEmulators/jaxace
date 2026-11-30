@@ -204,7 +204,7 @@ class w0waCDMCosmology:
     ``m_nu`` contains exactly three individual, finite, nonnegative masses in
     eV, with zeros allowed. Its default is three massless species. No total-mass
     splitting or oscillation constraints are imposed. Trained neural emulators
-    are separate and still take total mass with their training-time splitting.
+    instead fix the masses or take a degenerate mass sum.
 
     ``Neff`` defaults to 3.044. ``neutrino_prescription="temperature"`` scales
     the three temperatures by (Neff/3.044)**0.25 from Tnu/Tgamma=0.71611, and

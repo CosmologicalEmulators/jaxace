@@ -22,6 +22,14 @@ def observable(x, policy, quantity, species="cb"):
                   reltol=1e-11, abstol=1e-13, **kw)
 
 
+@pytest.mark.parametrize("dtype", [jnp.float32, jnp.float64])
+def test_hybrid_derivative_at_represented_switch(dtype):
+    switch = dtype(nu.NREF)
+    grad = jax.jit(jax.jacfwd(lambda n: jnp.stack(nu.thermal_parameters(n, "hybrid"))))
+    np.testing.assert_array_equal(grad(switch), [0., 1.])
+    assert grad(jnp.nextafter(switch, dtype(0)))[0] > 0
+
+
 def test_hybrid_thermal_accounting_and_tie():
     for n in (2.8, nu.NREF, 4.):
         kw = dict(ln10As=3., ns=.96, h=.67, omega_b=.022, omega_c=.12,

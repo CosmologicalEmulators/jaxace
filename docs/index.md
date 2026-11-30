@@ -2,7 +2,7 @@
 
 JAX/Flax implementation of cosmological emulators with automatic JIT compilation.
 
-For the analytic neutrino model, its two $N_{\mathrm{eff}}$ prescriptions and
+For the analytic neutrino model, its hybrid, temperature and radiation prescriptions and
 the jaxace-only comparison against CLASS, see
 [Neutrino thermal prescriptions](neutrinos.md).
 
@@ -55,6 +55,7 @@ output = emulator(input_data)
 ## Included Trained Generic Emulators
 
 The registry contains 16 [scalar emulators](https://doi.org/10.5281/zenodo.24639058).
+See the [migration guide](migration.md) before replacing either retired model.
 Keys have the form `<cosmology>_<neutrinos>[_freeYHe]_<amplitude>`:
 `mnuw0waCDM` or `mnuOkLCDM`, `onemassiveneutrino` or `threedegenerateneutrinos`,
 and `ln10As` or `sigma8` (total matter at redshift zero). Omit `_freeYHe` for

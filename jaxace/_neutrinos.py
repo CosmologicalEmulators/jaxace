@@ -73,8 +73,7 @@ MASSLESS = (0.0, 0.0, 0.0)
 SCALAR_MASS_MESSAGE = (
     "A scalar neutrino mass mν is no longer supported by the analytic background "
     "and growth functions. Pass exactly three physical masses (m1, m2, m3) in eV, "
-    "e.g. mν=(0.02, 0.02, 0.02); the total mass is not split automatically. "
-    "(The total mass Σmν remains the input convention of the neural emulators.)"
+    "e.g. mν=(0.02, 0.02, 0.02); the total mass is not split automatically."
 )
 
 

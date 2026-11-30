@@ -14,6 +14,29 @@ from pathlib import Path
 import jaxace
 
 
+def test_preload_reports_failed_model_and_keeps_good_models(monkeypatch):
+    from types import SimpleNamespace
+
+    models = {}
+    stub = object()
+
+    def load(name):
+        if name == "broken":
+            raise OSError("checksum mismatch")
+        return stub
+
+    monkeypatch.setattr(jaxace, "trained_emulators", models)
+    monkeypatch.setattr(jaxace, "_get_artifact_manager", lambda: SimpleNamespace(artifacts=["broken", "good"]))
+    monkeypatch.setattr(jaxace, "load_trained_emulator_from_artifact", load)
+    monkeypatch.setenv("JAXACE_NO_AUTO_DOWNLOAD", "1")
+    jaxace._preload_emulators()
+    assert not models
+    monkeypatch.setenv("JAXACE_NO_AUTO_DOWNLOAD", "0")
+    with pytest.warns(RuntimeWarning, match="broken.*checksum mismatch"):
+        jaxace._preload_emulators()
+    assert models == {"good": stub}
+
+
 class TestArtifactLoading:
     """Test loading emulators from artifacts."""
 

@@ -84,7 +84,8 @@ the whole mass with about one third of the standard neutrino radiation, so it is
 equivalent to any split. The default is the explicit massless triple
 `(0.0, 0.0, 0.0)` (three massless species, CLASS-anchored photon density); its
 radiation content differs from the retired one-species scalar default, intentionally.
-The neural emulators are unchanged and still use the **total** neutrino mass as input.
+Neural models instead fix the masses or take a degenerate mass sum. Do not reuse
+the retired input vectors or output indices; see the [migration guide](docs/migration.md).
 This is a smooth-neutrino background, not a full Boltzmann or scale-dependent
 neutrino growth treatment.
 

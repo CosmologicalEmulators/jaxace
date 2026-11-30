@@ -7,8 +7,8 @@ sector changes: jaxace provides two thermal prescriptions and an explicit
 piecewise combination of them.
 
 This page describes the analytic model, **not** the frozen neural-emulator
-training labels. Neural emulators still take total neutrino mass with the
-splitting used in their training data. See [Cosmology API](api.md)
+training labels. The default analytic prescription is hybrid. Neural models
+fix the masses or sample a degenerate mass sum. See [Cosmology API](api.md)
 for the callable API and the separate growth approximations.
 
 For example, compare expansion at the same physical parameters:
@@ -160,7 +160,7 @@ for the same `Neff`.
 
 ## Hybrid: cooling below the reference, radiation above
 
-The opt-in `neutrino_prescription="hybrid"` selects `"temperature"` for
+The default `neutrino_prescription="hybrid"` selects `"temperature"` for
 `Neff < 3.044` and `"radiation"` for `Neff >= 3.044`. It keeps all three
 physical masses fixed and accepts finite positive `Neff`. Equal masses give
 the three-degenerate-species approximation. Unequal and zero masses are also
@@ -182,6 +182,9 @@ densities agree at all `Neff`.
 
 A joint BBN analysis also needs a compatible thermal-history model; equality of
 final `Neff` alone is insufficient. The default is `"hybrid"`.
+To reproduce the previous analytic default, request temperature scaling explicitly.
+For massive neutrinos the value can differ above the switch; at equality the
+value agrees but the selected derivative is now the radiation-side derivative.
 
 ## Expansion rate and closure
 

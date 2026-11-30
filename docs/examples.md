@@ -82,8 +82,7 @@ ax.grid(True, alpha=0.3)
 
 # Plot 2: Hubble parameter
 ax = axes[0, 1]
-E_z = jaxace.E_z(z, cosmo.omega_b + cosmo.omega_c, cosmo.h,
-                 mν=cosmo.m_nu, w0=cosmo.w0, wa=cosmo.wa)
+E_z = cosmo.E_z(z)
 H_z = 100 * cosmo.h * E_z  # H(z) in km/s/Mpc
 ax.plot(z, H_z, color='darkblue', linewidth=2)
 ax.set_xlabel('Redshift $z$')

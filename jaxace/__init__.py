@@ -174,8 +174,9 @@ def get_emulator(name: str, download: bool = True) -> GenericEmulator:
         raise ValueError(f"Emulator '{name}' not loaded and download=False")
 
 
-# Auto-load emulators on import (unless disabled)
-if not os.environ.get("JAXACE_NO_AUTO_DOWNLOAD"):
+def _preload_emulators():
+    if os.environ.get("JAXACE_NO_AUTO_DOWNLOAD", "").strip().lower() not in ("", "0", "false", "no", "off"):
+        return
     manager = _get_artifact_manager()
     if manager is not None:
         # Pre-load all emulators defined in Artifacts.toml
@@ -184,9 +185,11 @@ if not os.environ.get("JAXACE_NO_AUTO_DOWNLOAD"):
                 trained_emulators[emulator_name] = load_trained_emulator_from_artifact(
                     emulator_name
                 )
-            except Exception:
-                # Silently skip emulators that fail to load
-                pass
+            except Exception as exc:
+                warnings.warn(f"Could not load emulator {emulator_name!r}: {exc}", RuntimeWarning)
+
+
+_preload_emulators()
 
 __all__ = [
     # Core types and functions
