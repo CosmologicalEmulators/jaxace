@@ -730,6 +730,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="0.8.0: explicit masses in analytic cosmology">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#replacing-the-seven-output-emulators" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Replacing the seven-output emulators
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -866,11 +883,19 @@ not silently interpreted as a total mass or split into equal masses.</p>
 <p>Omitting the masses selects <code>(0.0, 0.0, 0.0)</code>: three massless species with
 the documented Neff prescription. The retired scalar model represented only
 one species, so even its zero-mass result is not the new default radiation
-model. Existing explicit-three-mass calculations retain their conventions.</p>
-<p>Neural emulator inputs are unchanged: they still accept the total mass, with
-the splitting fixed by the training data. This change neither retrains nor
-reinterprets existing artifacts. The old scalar quadrature helpers and their
-unused <code>quadax</code> dependency have been removed.</p>
+model. To reproduce the temperature-only prescription, pass it explicitly.
+Hybrid is now the default. For massive species the value can change above
+<code>Neff=3.044</code>; at the switch the value agrees but AD uses the radiation-side derivative.</p>
+<h3 id="replacing-the-seven-output-emulators">Replacing the seven-output emulators<a class="headerlink" href="#replacing-the-seven-output-emulators" title="Permanent link">&para;</a></h3>
+<p>The two <code>ACE_mnuw0wacdm_*_basis</code> keys were removed, not aliased. Their 16 replacements
+are new networks. <strong>Rebuild inputs and reselect outputs by label.</strong> The old flat
+vector ended in <code>Mnu, w0, wa</code>; the new flat, default-helium, one-mass vector ends
+in <code>w0, wa, Neff</code>. Both have length nine. One-mass models fix <code>(0.06, 0, 0)</code> eV;
+only degenerate models take a mass sum. The <code>sigma8</code> key always means total matter
+at zero redshift; its observed range is not a rectangular prior.</p>
+<p>Read <code>model.get_emulator_description()["parameters"]</code> and <code>["outputs"]</code> on the
+selected model. There are eleven outputs, not seven: for example <code>output[2]</code> is
+now <code>sigma8_cb_0</code>, not the drag scale.</p>
 <h2 id="070">0.7.0<a class="headerlink" href="#070" title="Permanent link">&para;</a></h2>
 <h3 id="new-reusable-interpolation-objects">New reusable interpolation objects<a class="headerlink" href="#new-reusable-interpolation-objects" title="Permanent link">&para;</a></h3>
 <p>The release adds <code>CubicSpline</code>, <code>CubicSplinePlan</code>, and <code>AkimaSplinePlan</code>.</p>

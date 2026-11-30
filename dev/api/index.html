@@ -1987,8 +1987,8 @@
 <p>For the energy-density equations, the meaning of <span class="arithmatex">\(N_{\mathrm{eff}}\)</span>, and the
 two thermal prescriptions compared with matched CLASS calculations, see
 <a href="../neutrinos/">Neutrino thermal prescriptions</a>.</p>
-<p>These are <strong>analytic</strong> background/growth calculations. Existing neural emulators
-still take total mass Σmν and retain the splitting used in their training data.</p>
+<p>These are <strong>analytic</strong> background/growth calculations. The neural models instead
+fix the masses or take a degenerate mass sum. See <a href="../migration/">Migration notes</a>.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">jax.numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">jnp</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">jaxace</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
@@ -2097,7 +2097,7 @@ are physical densities Ω_b h², Ω_c h² and Ω_k h², not density fractions.
 <p><code>m_nu</code> contains exactly three individual, finite, nonnegative masses in
 eV, with zeros allowed. Its default is three massless species. No total-mass
 splitting or oscillation constraints are imposed. Trained neural emulators
-are separate and still take total mass with their training-time splitting.</p>
+instead fix the masses or take a degenerate mass sum.</p>
 <p><code>Neff</code> defaults to 3.044. <code>neutrino_prescription="temperature"</code> scales
 the three temperatures by (Neff/3.044)**0.25 from Tnu/Tgamma=0.71611, and
 scales the reference massless remainder by Neff/3.044. <code>"radiation"</code>

@@ -861,7 +861,7 @@
 
 <h1 id="jaxace">jaxace<a class="headerlink" href="#jaxace" title="Permanent link">&para;</a></h1>
 <p>JAX/Flax implementation of cosmological emulators with automatic JIT compilation.</p>
-<p>For the analytic neutrino model, its two <span class="arithmatex">\(N_{\mathrm{eff}}\)</span> prescriptions and
+<p>For the analytic neutrino model, its hybrid, temperature and radiation prescriptions and
 the jaxace-only comparison against CLASS, see
 <a href="neutrinos/">Neutrino thermal prescriptions</a>.</p>
 <div class="admonition info">
@@ -913,6 +913,7 @@ the jaxace-only comparison against CLASS, see
 </span></code></pre></div>
 <h2 id="included-trained-generic-emulators">Included Trained Generic Emulators<a class="headerlink" href="#included-trained-generic-emulators" title="Permanent link">&para;</a></h2>
 <p>The registry contains 16 <a href="https://doi.org/10.5281/zenodo.24639058">scalar emulators</a>.
+See the <a href="migration/">migration guide</a> before replacing either retired model.
 Keys have the form <code>&lt;cosmology&gt;_&lt;neutrinos&gt;[_freeYHe]_&lt;amplitude&gt;</code>:
 <code>mnuw0waCDM</code> or <code>mnuOkLCDM</code>, <code>onemassiveneutrino</code> or <code>threedegenerateneutrinos</code>,
 and <code>ln10As</code> or <code>sigma8</code> (total matter at redshift zero). Omit <code>_freeYHe</code> for

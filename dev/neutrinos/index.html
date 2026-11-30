@@ -915,8 +915,8 @@ remainder. Changing <code>Neff</code> is not enough to specify how that massive-
 sector changes: jaxace provides two thermal prescriptions and an explicit
 piecewise combination of them.</p>
 <p>This page describes the analytic model, <strong>not</strong> the frozen neural-emulator
-training labels. Neural emulators still take total neutrino mass with the
-splitting used in their training data. See <a href="../api/">Cosmology API</a>
+training labels. The default analytic prescription is hybrid. Neural models
+fix the masses or sample a degenerate mass sum. See <a href="../api/">Cosmology API</a>
 for the callable API and the separate growth approximations.</p>
 <p>For example, compare expansion at the same physical parameters:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">jax</span>
@@ -1036,7 +1036,7 @@ different massive-neutrino backgrounds. If all three masses are exactly zero,
 their total neutrino-sector density remains identical at every scale factor
 for the same <code>Neff</code>.</p>
 <h2 id="hybrid-cooling-below-the-reference-radiation-above">Hybrid: cooling below the reference, radiation above<a class="headerlink" href="#hybrid-cooling-below-the-reference-radiation-above" title="Permanent link">&para;</a></h2>
-<p>The opt-in <code>neutrino_prescription="hybrid"</code> selects <code>"temperature"</code> for
+<p>The default <code>neutrino_prescription="hybrid"</code> selects <code>"temperature"</code> for
 <code>Neff &lt; 3.044</code> and <code>"radiation"</code> for <code>Neff &gt;= 3.044</code>. It keeps all three
 physical masses fixed and accepts finite positive <code>Neff</code>. Equal masses give
 the three-degenerate-species approximation. Unequal and zero masses are also
@@ -1054,7 +1054,10 @@ compare AD with a centred finite difference spanning the switch. No smoothing
 or artificial zero-gradient rule is used. With all masses zero the two physical
 densities agree at all <code>Neff</code>.</p>
 <p>A joint BBN analysis also needs a compatible thermal-history model; equality of
-final <code>Neff</code> alone is insufficient. The default is <code>"hybrid"</code>.</p>
+final <code>Neff</code> alone is insufficient. The default is <code>"hybrid"</code>.
+To reproduce the previous analytic default, request temperature scaling explicitly.
+For massive neutrinos the value can differ above the switch; at equality the
+value agrees but the selected derivative is now the radiation-side derivative.</p>
 <h2 id="expansion-rate-and-closure">Expansion rate and closure<a class="headerlink" href="#expansion-rate-and-closure" title="Permanent link">&para;</a></h2>
 <p>Neutrinos enter the background through their full energy density:</p>
 <div class="arithmatex">\[
