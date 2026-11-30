@@ -7,6 +7,7 @@ import os
 import sys
 from dataclasses import dataclass
 from functools import partial
+from math import factorial
 from pathlib import Path
 from typing import Optional, Union
 
@@ -891,8 +892,8 @@ def S_of_K(
 
     This function handles three cases:
     - Ω == 0 (flat): S(r) = r
-    - Ω > 0 (closed): S(r) = sinh(√Ω r) / √Ω
-    - Ω < 0 (open): S(r) = sin(√|Ω| r) / √|Ω|
+    - Ω > 0 (open): S(r) = sinh(√Ω r) / √Ω
+    - Ω < 0 (closed): S(r) = sin(√|Ω| r) / √|Ω|
 
     Args:
         Ω: Curvature parameter (Ωk0)
@@ -907,18 +908,18 @@ def S_of_K(
     # even when the primal value is selected from the flat branch.
     flat_result = r
 
-    # Handle Ω > 0 case (closed, hyperbolic)
+    # Ω > 0: open, hyperbolic geometry
     a = jnp.sqrt(jnp.abs(Ω))
     a_safe = jnp.where(a > 0.0, a, 1.0)
-    closed_result = jnp.sinh(a_safe * r) / a_safe
+    open_result = jnp.sinh(a_safe * r) / a_safe
 
-    # Handle Ω < 0 case (open, trigonometric)
-    open_result = jnp.sin(a_safe * r) / a_safe
+    # Ω < 0: closed, spherical geometry
+    closed_result = jnp.sin(a_safe * r) / a_safe
 
     # Select appropriate result based on Ω value
     # Use nested jnp.where for the three-way branch
     result = jnp.where(
-        Ω == 0.0, flat_result, jnp.where(Ω > 0.0, closed_result, open_result)
+        Ω == 0.0, flat_result, jnp.where(Ω > 0.0, open_result, closed_result)
     )
 
     return result
@@ -926,72 +927,32 @@ def S_of_K(
 
 @S_of_K.defjvp
 def S_of_K_jvp(primals, tangents):
-    """
-    Custom JVP (forward-mode derivative) for S_of_K.
-
-    This provides analytical derivatives at Ω=0, matching the Julia rrule behavior:
-    - dS/dΩ at Ω=0 = r³/6 (analytical limit as Ω→0)
-    - dS/dr at Ω=0 = 1
-
-    For Ω ≠ 0, uses the analytical branch derivatives.
-    """
+    """Differentiate the entire series in x = Ω r² near the flat limit."""
     Ω, r = primals
     dΩ, dr = tangents
+    x = Ω * r * r
+    small = jnp.abs(x) <= 0.25
 
-    # Compute primal value
-    y = S_of_K(Ω, r)
+    # S = r Σ x^k/(2k+1)!. Horner-evaluate its two partials. For |x| ≤ 1/4
+    # the first omitted term of the radial partial is ≤ (1/4)^8 / 16!.
+    xs = jnp.where(small, x, 0.)
+    radial = curvature = 0.
+    for k in range(7, -1, -1):
+        radial = 1 / factorial(2*k) + xs * radial
+        curvature = (k + 1) / factorial(2*k + 3) + xs * curvature
+    curvature = jnp.where(small, r, 0.)**3 * curvature
 
-    # Compute derivatives
-    # For Ω > 0 (closed/hyperbolic):
-    #   S = sinh(√Ω r) / √Ω
-    #   dS/dΩ = r/(2Ω) [cosh(√Ω r) - sinh(√Ω r)/(√Ω r)]
-    #   dS/dr = cosh(√Ω r)
-
-    # For Ω < 0 (open/trigonometric):
-    #   S = sin(√|Ω| r) / √|Ω|
-    #   dS/dΩ = r/(2|Ω|) [sin(√|Ω| r)/(√|Ω| r) - cos(√|Ω| r)]
-    #   dS/dr = cos(√|Ω| r)
-
-    # For Ω = 0 (flat):
-    #   S = r
-    #   dS/dΩ = r³/6 (analytical limit)
-    #   dS/dr = 1
-
-    # Derivative w.r.t. r
-    a = jnp.sqrt(jnp.abs(Ω))
-    dS_dr_closed = jnp.cosh(a * r)
-    dS_dr_open = jnp.cos(a * r)
-    dS_dr_flat = 1.0
-
-    dS_dr = jnp.where(
-        Ω == 0.0, dS_dr_flat, jnp.where(Ω > 0.0, dS_dr_closed, dS_dr_open)
-    )
-
-    # Derivative w.r.t. Ω
-    # For Ω > 0: dS/dΩ = r/(2Ω) * [cosh(√Ω r) - sinh(√Ω r)/(√Ω r)]
-    ar = a * r
-    # Safe division: avoid division by zero when Ω is near zero
-    Ω_safe = jnp.where(jnp.abs(Ω) > 1e-15, Ω, 1.0)  # Use 1.0 as dummy value
-    ar_safe = jnp.where(jnp.abs(ar) > 1e-15, ar, 1.0)
-
-    dS_dΩ_closed = r / (2.0 * Ω_safe) * (jnp.cosh(ar) - jnp.sinh(ar) / ar_safe)
-
-    # For Ω < 0: dS/dΩ = r/(2|Ω|) * [sin(√|Ω| r)/(√|Ω| r) - cos(√|Ω| r)]
-    # The sign is opposite to d/d|Ω| because |Ω| = -Ω in this branch.
-    Ω_abs_safe = jnp.where(jnp.abs(Ω) > 1e-15, jnp.abs(Ω), 1.0)
-    dS_dΩ_open = r / (2.0 * Ω_abs_safe) * (jnp.sin(ar) / ar_safe - jnp.cos(ar))
-
-    # For Ω = 0: Analytical limit = r³/6
-    dS_dΩ_flat = r**3 / 6.0
-
-    dS_dΩ = jnp.where(
-        Ω == 0.0, dS_dΩ_flat, jnp.where(Ω > 0.0, dS_dΩ_closed, dS_dΩ_open)
-    )
-
-    # Compute tangent
-    y_dot = dS_dΩ * dΩ + dS_dr * dr
-
-    return y, y_dot
+    # Mask *before* the root and the divisions, not just their results:
+    # reverse-over-reverse AD must never see sqrt'(0) or an inactive 0/0.
+    omega = jnp.where(small, 1., Ω)
+    u = jnp.sqrt(jnp.abs(omega)) * jnp.where(small, 1., r)
+    hyperbolic = omega > 0
+    uh = jnp.where(hyperbolic, u, 0.)  # avoid inactive sinh overflow
+    c = jnp.where(hyperbolic, jnp.cosh(uh), jnp.cos(u))
+    s = jnp.where(hyperbolic, jnp.sinh(uh), jnp.sin(u))
+    dS_dΩ = jnp.where(small, curvature, (r / (2 * omega)) * (c - s / u))
+    dS_dr = jnp.where(small, radial, c)
+    return S_of_K(Ω, r), dS_dΩ * dΩ + dS_dr * dr
 
 
 @partial(jax.jit, static_argnames=("neutrino_prescription",))
