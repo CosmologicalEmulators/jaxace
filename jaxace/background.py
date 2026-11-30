@@ -210,7 +210,7 @@ class w0waCDMCosmology:
     the three temperatures by (Neff/3.044)**0.25 from Tnu/Tgamma=0.71611, and
     scales the reference massless remainder by Neff/3.044. ``"radiation"``
     fixes the temperatures and varies only massless radiation (Neff >= 3.0396
-    approximately). ``"hybrid"`` selects temperature rescaling below 3.044
+    approximately). The default ``"hybrid"`` selects temperature rescaling below 3.044
     and radiation at or above 3.044. Values are continuous; Neff derivatives
     generally have a kink, with the radiation-side derivative selected at
     equality. Masses and the photon temperature, 2.7255 K, stay fixed.
@@ -236,7 +236,7 @@ class w0waCDMCosmology:
     w0: float = -1.0
     wa: float = 0.0
     Neff: float = 3.044
-    neutrino_prescription: str = "temperature"
+    neutrino_prescription: str = "hybrid"
 
     def __post_init__(self):
         # Static-shape check only (works eagerly and while tracing); numeric
@@ -423,7 +423,7 @@ def ΩνE2(
     Ωγ0: Union[float, jnp.ndarray],
     m_nu: Union[tuple, jnp.ndarray],
     N_eff: Union[float, jnp.ndarray],
-    neutrino_prescription="temperature",
+    neutrino_prescription="hybrid",
 ) -> Union[float, jnp.ndarray]:
     """
     Neutrino energy density parameter Ων(a) E²(a) for exactly three explicit
@@ -440,7 +440,7 @@ def dΩνE2da(
     Ωγ0: Union[float, jnp.ndarray],
     m_nu: Union[tuple, jnp.ndarray],
     N_eff: Union[float, jnp.ndarray],
-    neutrino_prescription="temperature",
+    neutrino_prescription="hybrid",
 ) -> Union[float, jnp.ndarray]:
     # Use JAX autodiff for guaranteed consistency
     def energydensity_for_diff(a_val):
@@ -469,7 +469,7 @@ def E_a(
     wa: Union[float, jnp.ndarray] = 0.0,
     Ωk0: Union[float, jnp.ndarray] = 0.0,
     Neff=3.044,
-    neutrino_prescription="temperature",
+    neutrino_prescription="hybrid",
 ) -> Union[float, jnp.ndarray]:
     """
     Dimensionless Hubble parameter E(a) = H(a)/H0.
@@ -563,7 +563,7 @@ def E_z(
     wa: Union[float, jnp.ndarray] = 0.0,
     Ωk0: Union[float, jnp.ndarray] = 0.0,
     Neff=3.044,
-    neutrino_prescription="temperature",
+    neutrino_prescription="hybrid",
 ) -> Union[float, jnp.ndarray]:
     """
     Dimensionless Hubble parameter E(z) = H(z)/H0.
@@ -590,7 +590,7 @@ def dlogEdloga(
     wa: Union[float, jnp.ndarray] = 0.0,
     Ωk0: Union[float, jnp.ndarray] = 0.0,
     Neff=3.044,
-    neutrino_prescription="temperature",
+    neutrino_prescription="hybrid",
 ) -> Union[float, jnp.ndarray]:
     """
     Logarithmic derivative of the Hubble parameter.
@@ -652,7 +652,7 @@ def Ωm_a(
     wa: Union[float, jnp.ndarray] = 0.0,
     Ωk0: Union[float, jnp.ndarray] = 0.0,
     Neff=3.044,
-    neutrino_prescription="temperature",
+    neutrino_prescription="hybrid",
 ) -> Union[float, jnp.ndarray]:
     """
     Matter density parameter Ωₘ(a) at scale factor a.
@@ -682,7 +682,7 @@ def Ωm_a_total(
     wa: Union[float, jnp.ndarray] = 0.0,
     Ωk0: Union[float, jnp.ndarray] = 0.0,
     Neff=3.044,
-    neutrino_prescription="temperature",
+    neutrino_prescription="hybrid",
 ) -> Union[float, jnp.ndarray]:
     """
     Scale-independent matter-growth-source proxy (historical Ωm_a_total API).
@@ -720,7 +720,7 @@ def Ωm_a_total(
     return jnp.where(valid_neutrinos, (Ωcb0 * jnp.power(a, -3.0) + Ων_massive_a) / jnp.power(E_a_val, 2.0), jnp.nan)
 
 
-def r̃_z_single(z_val, Ωcb0, h, mν, w0, wa, Ωk0, n_points=100, Neff=3.044, neutrino_prescription="temperature"):
+def r̃_z_single(z_val, Ωcb0, h, mν, w0, wa, Ωk0, n_points=100, Neff=3.044, neutrino_prescription="hybrid"):
     """
     Compute dimensionless comoving distance for a single redshift value
     using Gauss-Legendre quadrature.
@@ -764,7 +764,7 @@ def r̃_z(
     wa: Union[float, jnp.ndarray] = 0.0,
     Ωk0: Union[float, jnp.ndarray] = 0.0,
     Neff=3.044,
-    neutrino_prescription="temperature",
+    neutrino_prescription="hybrid",
 ) -> Union[float, jnp.ndarray]:
     """
     Dimensionless comoving distance r̃(z).
@@ -816,7 +816,7 @@ def d̃M_z(
     wa: Union[float, jnp.ndarray] = 0.0,
     Ωk0: Union[float, jnp.ndarray] = 0.0,
     Neff=3.044,
-    neutrino_prescription="temperature",
+    neutrino_prescription="hybrid",
 ) -> Union[float, jnp.ndarray]:
     """
     Dimensionless transverse comoving distance d̃M(z).
@@ -854,7 +854,7 @@ def d̃A_z(
     wa: Union[float, jnp.ndarray] = 0.0,
     Ωk0: Union[float, jnp.ndarray] = 0.0,
     Neff=3.044,
-    neutrino_prescription="temperature",
+    neutrino_prescription="hybrid",
 ) -> Union[float, jnp.ndarray]:
     """
     Dimensionless angular diameter distance d̃A(z).
@@ -1004,7 +1004,7 @@ def r_z(
     wa: Union[float, jnp.ndarray] = 0.0,
     Ωk0: Union[float, jnp.ndarray] = 0.0,
     Neff=3.044,
-    neutrino_prescription="temperature",
+    neutrino_prescription="hybrid",
 ) -> Union[float, jnp.ndarray]:
     """
     Line-of-sight comoving distance r(z) in Mpc.
@@ -1037,7 +1037,7 @@ def dM_z(
     wa: Union[float, jnp.ndarray] = 0.0,
     Ωk0: Union[float, jnp.ndarray] = 0.0,
     Neff=3.044,
-    neutrino_prescription="temperature",
+    neutrino_prescription="hybrid",
 ) -> Union[float, jnp.ndarray]:
     """
     Transverse comoving distance dM(z) in Mpc.
@@ -1075,7 +1075,7 @@ def dA_z(
     wa: Union[float, jnp.ndarray] = 0.0,
     Ωk0: Union[float, jnp.ndarray] = 0.0,
     Neff=3.044,
-    neutrino_prescription="temperature",
+    neutrino_prescription="hybrid",
 ) -> Union[float, jnp.ndarray]:
     """
     Angular diameter distance dA(z) in Mpc.
@@ -1108,7 +1108,7 @@ def _growth_source(species):
 
 
 @partial(jax.jit, static_argnames=("source_fn", "neutrino_prescription"))
-def _growth_rhs(log_a, u, params, source_fn, neutrino_prescription="temperature"):
+def _growth_rhs(log_a, u, params, source_fn, neutrino_prescription="hybrid"):
     """Numerical RHS specialized on a stable module-level source callable."""
     a = jnp.exp(log_a)
     D, dD_dloga = u
@@ -1121,7 +1121,7 @@ def _growth_rhs(log_a, u, params, source_fn, neutrino_prescription="temperature"
 
 
 @partial(jax.jit, static_argnames=("species", "neutrino_prescription"))
-def growth_ode_system(log_a, u, Ωcb0, h, mν=_neutrinos.MASSLESS, w0=-1.0, wa=0.0, Ωk0=0.0, species="cb", Neff=3.044, neutrino_prescription="temperature"):
+def growth_ode_system(log_a, u, Ωcb0, h, mν=_neutrinos.MASSLESS, w0=-1.0, wa=0.0, Ωk0=0.0, species="cb", Neff=3.044, neutrino_prescription="hybrid"):
     """Compatibility entry point; the species string is resolved at trace time."""
     # Sanitize before NaN background coefficients can multiply the shared ODE
     # state: masking that product afterward would poison its reverse gradient.
@@ -1166,7 +1166,7 @@ def _growth_flux_rhs(log_a, u, params, source_fn, neutrino_prescription):
 
 def growth_solver(
     a_span, Ωcb0, h, mν=_neutrinos.MASSLESS, w0=-1.0, wa=0.0, Ωk0=0.0, return_both=False, species="cb",
-    Neff=3.044, neutrino_prescription="temperature", reltol=1e-6, abstol=1e-8,
+    Neff=3.044, neutrino_prescription="hybrid", reltol=1e-6, abstol=1e-8,
 ):
     """
     Solve the growth factor ODE.
@@ -1292,7 +1292,7 @@ def growth_solver(
 @partial(jax.jit, static_argnames=("species", "neutrino_prescription"))
 def D_z(
     z, Ωcb0, h, mν=_neutrinos.MASSLESS, w0=-1.0, wa=0.0, Ωk0=0.0, species="cb",
-    Neff=3.044, neutrino_prescription="temperature", reltol=1e-6, abstol=1e-8,
+    Neff=3.044, neutrino_prescription="hybrid", reltol=1e-6, abstol=1e-8,
 ) -> Union[float, jnp.ndarray]:
     """
     Linear growth factor D(z).
@@ -1361,7 +1361,7 @@ def D_z(
 @partial(jax.jit, static_argnames=("species", "neutrino_prescription"))
 def f_z(
     z, Ωcb0, h, mν=_neutrinos.MASSLESS, w0=-1.0, wa=0.0, Ωk0=0.0, species="cb",
-    Neff=3.044, neutrino_prescription="temperature", reltol=1e-6, abstol=1e-8,
+    Neff=3.044, neutrino_prescription="hybrid", reltol=1e-6, abstol=1e-8,
 ) -> Union[float, jnp.ndarray]:
     """
     Growth rate f(z) = d log D / d log a.
@@ -1449,7 +1449,7 @@ def f_z(
 
 @partial(jax.jit, static_argnames=("species", "neutrino_prescription"))
 def D_f_z(z, Ωcb0, h, mν=_neutrinos.MASSLESS, w0=-1.0, wa=0.0, Ωk0=0.0, species="cb",
-          Neff=3.044, neutrino_prescription="temperature", reltol=1e-6, abstol=1e-8):
+          Neff=3.044, neutrino_prescription="hybrid", reltol=1e-6, abstol=1e-8):
     """
     Linear growth factor and growth rate (D(z), f(z)).
 
@@ -1538,7 +1538,7 @@ def ρc_z(
     wa: Union[float, jnp.ndarray] = 0.0,
     Ωk0: Union[float, jnp.ndarray] = 0.0,
     Neff=3.044,
-    neutrino_prescription="temperature",
+    neutrino_prescription="hybrid",
 ) -> Union[float, jnp.ndarray]:
     # Critical density: ρc(z) = 3H²(z)/(8πG) = ρc0 × h² × E²(z)
     # where ρc0 = 2.7754×10¹¹ M☉/Mpc³ (in h=1 units)
@@ -1574,7 +1574,7 @@ def dL_z(
     wa: Union[float, jnp.ndarray] = 0.0,
     Ωk0: Union[float, jnp.ndarray] = 0.0,
     Neff=3.044,
-    neutrino_prescription="temperature",
+    neutrino_prescription="hybrid",
 ) -> Union[float, jnp.ndarray]:
     """
     Luminosity distance at redshift z.

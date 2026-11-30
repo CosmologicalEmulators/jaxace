@@ -98,7 +98,7 @@ The photon temperature and individual physical masses are held fixed when
 
 ## Temperature rescaling
 
-The default `neutrino_prescription="temperature"` sets
+The `neutrino_prescription="temperature"` sets
 
 $$
 s=\frac{N_{\mathrm{eff}}}{N_{\mathrm{eff,ref}}},\qquad
@@ -181,7 +181,7 @@ or artificial zero-gradient rule is used. With all masses zero the two physical
 densities agree at all `Neff`.
 
 A joint BBN analysis also needs a compatible thermal-history model; equality of
-final `Neff` alone is insufficient. The default remains `"temperature"`.
+final `Neff` alone is insufficient. The default is `"hybrid"`.
 
 ## Expansion rate and closure
 

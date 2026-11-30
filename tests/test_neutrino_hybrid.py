@@ -23,6 +23,14 @@ def observable(x, policy, quantity, species="cb"):
 
 
 def test_hybrid_thermal_accounting_and_tie():
+    for n in (2.8, nu.NREF, 4.):
+        kw = dict(ln10As=3., ns=.96, h=.67, omega_b=.022, omega_c=.12,
+                  Neff=n, m_nu=(.06, 0., 0.))
+        c = bg.w0waCDMCosmology(**kw)
+        branch = "temperature" if n < nu.NREF else "radiation"
+        ref = bg.w0waCDMCosmology(**kw, neutrino_prescription=branch)
+        assert c.neutrino_prescription == "hybrid"
+        np.testing.assert_allclose(c.E_z(1.), ref.E_z(1.), rtol=1e-14)
     thermal = jax.jit(lambda n: jnp.array(nu.thermal_parameters(n, "hybrid")))
     jac = jax.jit(jax.jacfwd(thermal))
     for n in (2., np.nextafter(nu.NREF, -np.inf), nu.NREF,

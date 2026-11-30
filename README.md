@@ -92,11 +92,12 @@ neutrino growth treatment.
 cosmo = jaxace.w0waCDMCosmology(
     ln10As=3.044, ns=0.965, h=0.67, omega_b=0.0224, omega_c=0.12,
     m_nu=(0.0, 0.0086, 0.0502), Neff=4.0,
-    neutrino_prescription="temperature",
+    neutrino_prescription="hybrid",  # default when omitted
 )
 D, f = cosmo.D_f_z(z, species="cb", reltol=1e-10, abstol=1e-12)
 ```
 
+- `"hybrid"` (default): temperature below Neff = 3.044; radiation at or above it.
 - `"temperature"`: scale all three temperatures from the CLASS anchor
   `Tnu/Tgamma=0.71611` by `(Neff/3.044)**0.25`, and scale the reference massless
   remainder by `Neff/3.044`. The intended Neff range `[2,5]` is supported.

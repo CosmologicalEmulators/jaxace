@@ -19,7 +19,7 @@ cosmo = jaxace.w0waCDMCosmology(
     ln10As=3.044, ns=0.965, h=0.67,
     omega_b=0.0224, omega_c=0.12,
     m_nu=(0.0, 0.0086, 0.0502),  # individual physical masses in eV
-    Neff=3.044, neutrino_prescription="temperature",
+    Neff=3.044, neutrino_prescription="hybrid",
 )
 z = jnp.array([0.0, 1.0, 3.0])
 E = cosmo.E_z(z)
@@ -54,6 +54,7 @@ expansion, distances and growth use lookup interpolation, with a moment-series
 extension for very large arguments, **not repeated momentum quadrature**.
 Distance integration still uses its existing 100-point redshift quadrature.
 
+- The default `"hybrid"` selects temperature below Neff = 3.044 and radiation at or above it.
 - `neutrino_prescription="temperature"` scales neutrino temperatures with Neff;
   `"radiation"` keeps temperatures fixed and requires Neff ≳ 3.0396.
 - `species="cb"` is cold+baryon growth with smooth neutrinos. `"m"` adds a
