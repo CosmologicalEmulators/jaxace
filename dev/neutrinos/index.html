@@ -988,7 +988,7 @@ model, not an evolution of neutrino decoupling or a nonthermal distribution.
 The photon temperature and individual physical masses are held fixed when
 <code>Neff</code> changes.</p>
 <h2 id="temperature-rescaling">Temperature rescaling<a class="headerlink" href="#temperature-rescaling" title="Permanent link">&para;</a></h2>
-<p>The default <code>neutrino_prescription="temperature"</code> sets</p>
+<p>The <code>neutrino_prescription="temperature"</code> sets</p>
 <div class="arithmatex">\[
 s=\frac{N_{\mathrm{eff}}}{N_{\mathrm{eff,ref}}},\qquad
 r=r_{\mathrm{ref}}s^{1/4},\qquad
@@ -1054,7 +1054,7 @@ compare AD with a centred finite difference spanning the switch. No smoothing
 or artificial zero-gradient rule is used. With all masses zero the two physical
 densities agree at all <code>Neff</code>.</p>
 <p>A joint BBN analysis also needs a compatible thermal-history model; equality of
-final <code>Neff</code> alone is insufficient. The default remains <code>"temperature"</code>.</p>
+final <code>Neff</code> alone is insufficient. The default is <code>"hybrid"</code>.</p>
 <h2 id="expansion-rate-and-closure">Expansion rate and closure<a class="headerlink" href="#expansion-rate-and-closure" title="Permanent link">&para;</a></h2>
 <p>Neutrinos enter the background through their full energy density:</p>
 <div class="arithmatex">\[
