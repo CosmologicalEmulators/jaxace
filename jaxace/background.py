@@ -1219,9 +1219,7 @@ def growth_solver(
 
     # Never integrate an invalid thermal model. Return NaN below while using
     # a finite placeholder here, including under jit/grad/vmap.
-    valid_neutrinos = _neutrinos.valid_parameters(mν, Neff, neutrino_prescription)
-    mν = jnp.where(valid_neutrinos, jnp.asarray(mν), jnp.zeros_like(jnp.asarray(mν)))
-    Neff = jnp.where(valid_neutrinos, Neff, 3.044)
+    valid_neutrinos, mν, Neff = _neutrinos.safe_parameters(mν, Neff, neutrino_prescription)
 
     # Parameter clamping for numerical stability in JIT context
     Ωcb0 = jnp.maximum(Ωcb0, 1e-6)  # Ensure positive matter density

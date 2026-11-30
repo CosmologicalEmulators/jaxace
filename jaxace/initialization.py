@@ -60,20 +60,6 @@ def _get_in_out_arrays(nn_dict: Dict[str, Any]) -> Tuple[np.ndarray, np.ndarray]
     return in_array, out_array
 
 
-def _get_i_array(in_array: np.ndarray, out_array: np.ndarray) -> np.ndarray:
-    """
-    Get starting indices for weights of each layer.
-    Matches Julia's _get_i_array function.
-    """
-    i_array = np.empty_like(in_array)
-    i_array[0] = 0
-
-    for i in range(1, len(i_array)):
-        i_array[i] = i_array[i-1] + in_array[i-1] * out_array[i-1] + out_array[i-1]
-
-    return i_array
-
-
 def _get_weight_bias(i: int, n_in: int, n_out: int,
                      weight_bias: np.ndarray) -> Tuple[Dict[str, np.ndarray], int]:
     """
@@ -96,13 +82,13 @@ def _get_flax_params(nn_dict: Dict[str, Any], weights: np.ndarray) -> Dict[str, 
     Matches Julia's _get_lux_params function.
     """
     in_array, out_array = _get_in_out_arrays(nn_dict)
-    i_array = _get_i_array(in_array, out_array)
+    offset = 0
 
     params = {'params': {}}
 
     for j in range(nn_dict["n_hidden_layers"] + 1):
-        layer_params, _ = _get_weight_bias(
-            i_array[j], in_array[j], out_array[j], weights
+        layer_params, offset = _get_weight_bias(
+            offset, in_array[j], out_array[j], weights
         )
         params['params'][f"Dense_{j}"] = layer_params
 
