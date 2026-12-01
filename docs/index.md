@@ -2,6 +2,10 @@
 
 JAX/Flax implementation of cosmological emulators with automatic JIT compilation.
 
+For the analytic neutrino model, its hybrid, temperature and radiation prescriptions and
+the jaxace-only comparison against CLASS, see
+[Neutrino thermal prescriptions](neutrinos.md).
+
 !!! info "Key Features"
     - ⚡ **Automatic JIT compilation** for optimal performance
     - 🔢 **Full JAX integration** with grad, vmap, and jit
@@ -31,7 +35,7 @@ import numpy as np
 cosmo = jaxace.w0waCDMCosmology(
     ln10As=3.044, ns=0.9649, h=0.6736,
     omega_b=0.02237, omega_c=0.1200,
-    m_nu=0.06, w0=-1.0, wa=0.0
+    m_nu=(0.02, 0.02, 0.02), w0=-1.0, wa=0.0
 )
 
 # Compute background quantities
@@ -50,38 +54,35 @@ output = emulator(input_data)
 
 ## Included Trained Generic Emulators
 
-`jaxace` includes artifact definitions for the official `300303`
-`GenericEmulator` pair:
-
-- `ACE_mnuw0wacdm_sigma8_basis`
-- `ACE_mnuw0wacdm_ln10As_basis`
-
-Load them by name from the package artifact registry:
+The registry contains 16 [scalar emulators](https://doi.org/10.5281/zenodo.24639058).
+See the [migration guide](migration.md) before replacing either retired model.
+Keys have the form `<cosmology>_<neutrinos>[_freeYHe]_<amplitude>`:
+`mnuw0waCDM` or `mnuOkLCDM`, `onemassiveneutrino` or `threedegenerateneutrinos`,
+and `ln10As` or `sigma8` (total matter at redshift zero). Omit `_freeYHe` for
+CLASS-default helium. The thermal prescription is in the emulator description,
+not its key. These models predict **11 outputs**, not the retired pair's seven;
+consult `schema.json` for the ordered features and labels. Internal validation
+is not an independent accuracy test; some fits predict nonpositive distances.
 
 ```python
-import jaxace
 import numpy as np
-
-# Input order for the sigma8-basis emulator:
-# z, sigma8, ns, H0, ombh2, omch2, Mnu, w0, wa
-emu = jaxace.get_emulator("ACE_mnuw0wacdm_sigma8_basis")
-params = np.array([0.5, 0.8, 0.96, 67.0, 0.022, 0.12, 0.06, -1.0, 0.0])
-output = emu.run_emulator(params)
-
-# The ln10As-basis emulator uses ln10As in the second slot instead of sigma8:
-emu_ln10As = jaxace.get_emulator("ACE_mnuw0wacdm_ln10As_basis")
-params_ln10As = np.array([0.5, 3.044, 0.96, 67.0, 0.022, 0.12, 0.06, -1.0, 0.0])
-output_ln10As = emu_ln10As.run_emulator(params_ln10As)
+import jaxace
+models = jaxace.trained_emulators
+names = sorted(models.keys())  # loaded models
+emu = models["mnuw0waCDM_onemassiveneutrino_sigma8"]
+# z, sigma8_m_0, ns, H0, omega_b, omega_c, w0, wa, Neff
+output = emu.run_emulator(np.array([0.5, 0.8, 0.96, 67.0, 0.022, 0.12, -1.0, 0.0, 3.044]))
 ```
 
-The first call downloads and caches the emulator. To see the available
-artifact-backed emulators:
-
-```python
-jaxace.list_emulators()
-```
+Set `JAXACE_NO_AUTO_DOWNLOAD=1` before import to skip automatic loading.
+`jaxace.list_emulators()` still lists all available models; `jaxace.get_emulator(name)`
+loads one on demand and caches it in the same dictionary.
 
 ## Postprocessing API
+
+`GenericEmulator.run_emulator` calls the postprocessor automatically after
+denormalizing the network output. All official scalar artifacts use the
+identity hook, so their denormalized outputs are returned unchanged.
 
 Since version 0.6.0, custom `GenericEmulator` postprocessing follows the same
 signature as `AbstractCosmologicalEmulators.jl`:
@@ -91,8 +92,8 @@ def postprocessing(input_params, output, emulator):
     return output
 ```
 
-`load_trained_emulator` expects `postprocessing.py` to define a function with
-that signature. Older four-argument postprocessing functions with
+If an artifact supplies a custom `postprocessing.py`, define its function
+with that signature. Older four-argument postprocessing functions with
 `auxiliary_params` are still accepted for compatibility, but the three-argument
 form is the supported API.
 

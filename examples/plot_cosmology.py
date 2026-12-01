@@ -21,7 +21,7 @@ def main():
         h=0.6736,          # Hubble parameter
         omega_b=0.02237,   # Baryon density
         omega_c=0.1200,    # CDM density
-        m_nu=0.06,         # Sum of neutrino masses in eV
+        m_nu=(0.02, 0.02, 0.02),  # three physical masses in eV
         w0=-1.0,           # Dark energy equation of state
         wa=0.0             # Dark energy evolution parameter
     )
@@ -40,8 +40,7 @@ def main():
     f = cosmo.f_z(z)
 
     print("Computing Hubble parameter...")
-    E_z = jaxace.E_z(z, cosmo.omega_b + cosmo.omega_c, cosmo.h,
-                     mν=cosmo.m_nu, w0=cosmo.w0, wa=cosmo.wa)
+    E_z = cosmo.E_z(z)
     H_z = 100 * cosmo.h * E_z  # H(z) in km/s/Mpc
 
     # Create plots

@@ -10,7 +10,7 @@ computations.
 import os
 import warnings
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List
 
 from fetch_artifacts import load_artifacts
 
@@ -68,6 +68,25 @@ from .utils import (
     prepare_akima_spline_plan,
     CubicSplinePlan,
     prepare_cubic_spline_plan,
+    cubic_b_spline_interpolation,
+    CubicBSpline,
+    prepare_cubic_b_spline,
+    evaluate_cubic_b_spline,
+    CubicBSplinePlan,
+    prepare_cubic_b_spline_plan,
+    CubicBSplineBasis,
+    CubicBSplineRow,
+    CubicBSplineStencil,
+    knot_vector,
+    internal_knots,
+    nbasis,
+    bspline_domain,
+    basis_support,
+    basis_row,
+    basis_stencil,
+    basis_matrix,
+    bspline_basis,
+    bspline_coefficients,
 )
 from .chebyshev import (
     ChebyshevPlan,
@@ -77,7 +96,7 @@ from .chebyshev import (
     chebyshev_decomposition,
 )
 
-__version__ = "0.7.0"
+__version__ = "0.8.0"
 
 # Initialize the trained_emulators dictionary
 trained_emulators: Dict[str, GenericEmulator] = {}
@@ -112,8 +131,8 @@ def list_emulators() -> List[str]:
     Examples
     --------
     >>> import jaxace
-    >>> jaxace.list_emulators()
-    ['ACE_mnuw0wacdm_sigma8_basis', 'ACE_mnuw0wacdm_ln10As_basis']
+    >>> 'mnuOkLCDM_onemassiveneutrino_sigma8' in jaxace.list_emulators()
+    True
     """
     manager = _get_artifact_manager()
     if manager is None:
@@ -140,7 +159,7 @@ def get_emulator(name: str, download: bool = True) -> GenericEmulator:
     Examples
     --------
     >>> import jaxace
-    >>> emu = jaxace.get_emulator('ACE_mnuw0wacdm_sigma8_basis')
+    >>> emu = jaxace.get_emulator('mnuw0waCDM_onemassiveneutrino_sigma8')
     >>> output = emu.run_emulator(input_params)
     """
     if name in trained_emulators:
@@ -155,8 +174,9 @@ def get_emulator(name: str, download: bool = True) -> GenericEmulator:
         raise ValueError(f"Emulator '{name}' not loaded and download=False")
 
 
-# Auto-load emulators on import (unless disabled)
-if not os.environ.get("JAXACE_NO_AUTO_DOWNLOAD"):
+def _preload_emulators():
+    if os.environ.get("JAXACE_NO_AUTO_DOWNLOAD", "").strip().lower() not in ("", "0", "false", "no", "off"):
+        return
     manager = _get_artifact_manager()
     if manager is not None:
         # Pre-load all emulators defined in Artifacts.toml
@@ -165,9 +185,11 @@ if not os.environ.get("JAXACE_NO_AUTO_DOWNLOAD"):
                 trained_emulators[emulator_name] = load_trained_emulator_from_artifact(
                     emulator_name
                 )
-            except Exception:
-                # Silently skip emulators that fail to load
-                pass
+            except Exception as exc:
+                warnings.warn(f"Could not load emulator {emulator_name!r}: {exc}", RuntimeWarning)
+
+
+_preload_emulators()
 
 __all__ = [
     # Core types and functions
@@ -204,6 +226,25 @@ __all__ = [
     "prepare_akima_spline_plan",
     "CubicSplinePlan",
     "prepare_cubic_spline_plan",
+    "cubic_b_spline_interpolation",
+    "CubicBSpline",
+    "prepare_cubic_b_spline",
+    "evaluate_cubic_b_spline",
+    "CubicBSplinePlan",
+    "prepare_cubic_b_spline_plan",
+    "CubicBSplineBasis",
+    "CubicBSplineRow",
+    "CubicBSplineStencil",
+    "knot_vector",
+    "internal_knots",
+    "nbasis",
+    "bspline_domain",
+    "basis_support",
+    "basis_row",
+    "basis_stencil",
+    "basis_matrix",
+    "bspline_basis",
+    "bspline_coefficients",
     # Chebyshev optimization
     "ChebyshevPlan",
     "chebpoints",

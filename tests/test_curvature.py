@@ -5,6 +5,8 @@ These tests verify that jaxace produces results consistent with CLASS
 for cosmologies with non-zero curvature (Ωk ≠ 0).
 """
 
+from math import factorial
+
 import pytest
 import numpy as np
 import jax
@@ -24,112 +26,48 @@ def _central_finite_difference(fn, x, eps):
     return (fn(x + eps) - fn(x - eps)) / (2 * eps)
 
 
-class TestCLASSComparison3Curvature:
-    """
-    CLASS comparison tests - cosmology 3 with curvature.
-
-    Parameters: h = 1.0, Ωb h² = 0.02, Ωc h² = 0.18,
-                mν = 0.34 eV, w0 = -0.2, wa = -2.6, Ωk h² = 0.1
-    """
-
-    @pytest.fixture
-    def cosmo_params(self):
-        """Set up cosmology parameters."""
-        return {
-            'Ωcb0': (0.02 + 0.18) / 1.0**2,
-            'h': 1.0,
-            'mν': 0.34,
-            'w0': -0.2,
-            'wa': -2.6,
-            'Ωk0': 0.1 / 1.0**2
-        }
-
-    @pytest.fixture
-    def cosmo(self):
-        """Set up cosmology object."""
-        return w0waCDMCosmology(
-            ln10As=3.0, ns=0.96, h=1.0,
-            omega_b=0.02, omega_c=0.18,
-            omega_k=0.1,
-            m_nu=0.34, w0=-0.2, wa=-2.6
-        )
-
-    def test_z0_values(self, cosmo_params, cosmo):
-        """Test values at z = 0.0."""
-        z = 0.0
-
-        # D(z=0) normalization
-        D0 = cosmo.D_z(z)
-        assert np.isclose(D0 / D0, 1.0, rtol=1e-6)
-
-        # Growth rate at z=0
-        f0 = cosmo.f_z(z)
-        assert np.isclose(f0, 0.398474183923441, rtol=2e-4)
-
-        # Hubble parameter H(z=0) = H0
-        H0 = cosmo.E_z(z) * 100 * cosmo.h
-        assert np.isclose(H0, 100.0, rtol=1e-6)
-
-        # Distances at z=0 should be zero
-        assert np.isclose(cosmo.r_z(z), 0.0, atol=1e-10)
-        assert np.isclose(cosmo.dL_z(z), 0.0, atol=1e-10)
-        assert np.isclose(cosmo.dA_z(z), 0.0, atol=1e-10)
-
-    def test_z1_values(self, cosmo_params, cosmo):
-        """Test values at z = 1.0."""
-        z = 1.0
-        D0 = cosmo.D_z(0.0)
-
-        # Linear growth factor (normalized)
-        D1 = cosmo.D_z(z)
-        assert np.isclose(D1 / D0, 0.689689041142467, rtol=4e-5)
-
-        # Growth rate
-        f1 = cosmo.f_z(z)
-        assert np.isclose(f1, 0.727435001392173, rtol=2e-4)
-
-        # Hubble parameter
-        H1 = cosmo.E_z(z) * 100 * cosmo.h
-        assert np.isclose(H1, 168.660901702244558, rtol=1e-4)
-
-        # Line-of-sight comoving distance
-        assert np.isclose(cosmo.r_z(z), 2207.200798324237894, rtol=1e-4)
-
-        # Luminosity distance
-        assert np.isclose(cosmo.dL_z(z), 4454.390532901412371, rtol=1e-4)
-
-        # Angular diameter distance
-        assert np.isclose(cosmo.dA_z(z), 1113.597633225352638, rtol=1e-4)
-
-    def test_z2_values(self, cosmo_params, cosmo):
-        """Test values at z = 2.0."""
-        z = 2.0
-        D0 = cosmo.D_z(0.0)
-
-        # Linear growth factor (normalized)
-        D2 = cosmo.D_z(z)
-        assert np.isclose(D2 / D0, 0.495032404840887, rtol=1e-4)
-
-        # Growth rate
-        f2 = cosmo.f_z(z)
-        assert np.isclose(f2, 0.882324793082423, rtol=2e-4)
-
-        # Hubble parameter
-        H2 = cosmo.E_z(z) * 100 * cosmo.h
-        assert np.isclose(H2, 259.543469580456815, rtol=2e-4)
-
-        # Line-of-sight comoving distance
-        assert np.isclose(cosmo.r_z(z), 3655.526633299333753, rtol=1e-4)
-
-        # Luminosity distance
-        assert np.isclose(cosmo.dL_z(z), 11240.362895970827594, rtol=1e-4)
-
-        # Angular diameter distance
-        assert np.isclose(cosmo.dA_z(z), 1248.929210663426375, rtol=1e-4)
+# The scalar-mν CLASS comparison for this curved cosmology was removed with the scalar
+# mode; CLASS/CAMB three-mass references live in tests/test_neutrino_neff.py.
 
 
 class TestCurvaturePhysics:
     """Test physical properties of curvature implementation."""
+
+    @pytest.mark.parametrize("dtype,tol", [(jnp.float64, 2e-11), (jnp.float32, 4e-4)])
+    def test_curvature_gradients_and_hessians_across_flatness(self, dtype, tol):
+        # Differentiate the reference power series term by term, independently
+        # of JAX. Include the series seam, non-unit radii, and the origin.
+        points = [(k, r) for k in (0., -1e-16, 1e-16, -1e-8, 1e-8,
+                                    -.2501, -.2499, .2499, .2501)
+                  for r in (0., 1., -1.4)] + [(.01, 1e-16)]
+        p = jnp.array(points, dtype=dtype)
+        def distance(v):
+            return S_of_K(v[0], v[1])
+
+        def reference(k, r, dk, dr):
+            return sum(k**(n-dk) * r**(2*n+1-dr) * factorial(n) /
+                       (factorial(n-dk) * factorial(2*n+1-dr))
+                       for n in range(dk, 18) if 2*n+1 >= dr)
+
+        def expected(dk, dr):
+            return [reference(float(k), float(r), dk, dr) for k, r in np.asarray(p)]
+
+        for mode in (jax.jacfwd, jax.jacrev):
+            g = jax.jit(jax.vmap(mode(distance)))(p)
+            np.testing.assert_allclose(g[:, 0], expected(1, 0), rtol=tol, atol=1e-45)
+            np.testing.assert_allclose(g[:, 1], expected(0, 1), rtol=tol, atol=1e-45)
+            h = jax.jit(jax.vmap(mode(jax.grad(distance))))(p)
+            for i, j in ((0, 0), (0, 1), (1, 0), (1, 1)):
+                np.testing.assert_allclose(h[:, i, j], expected(2-i-j, i+j), rtol=tol, atol=1e-40)
+
+    def test_public_transverse_distance_curvature_hessian(self):
+        # A centered second difference of the public *primal* also exercises
+        # the curvature dependence of the integrated line-of-sight distance.
+        f = lambda k: dM_z(1., .3, .67, Ωk0=k)
+        step = 5e-4
+        ref = (f(step) - 2*f(0.) + f(-step)) / step**2
+        for k in (0., -1e-16, 1e-16):
+            np.testing.assert_allclose(jax.grad(jax.grad(f))(k), ref, rtol=2e-6)
 
     def test_S_of_K_flat_limit(self):
         """Test that S_of_K(Ωk=0, r) = r (flat universe)."""
@@ -139,8 +77,8 @@ class TestCurvaturePhysics:
             S = S_of_K(0.0, r)
             assert np.isclose(S, r, rtol=1e-10)
 
-    def test_S_of_K_closed_universe(self):
-        """Test S_of_K for closed universe (Ωk > 0)."""
+    def test_S_of_K_open_universe(self):
+        """Test S_of_K for open geometry (Ωk > 0)."""
         Ωk = 0.1
         r = 0.5
 
@@ -151,8 +89,8 @@ class TestCurvaturePhysics:
         S = S_of_K(Ωk, r)
         assert np.isclose(S, expected, rtol=1e-10)
 
-    def test_S_of_K_open_universe(self):
-        """Test S_of_K for open universe (Ωk < 0)."""
+    def test_S_of_K_closed_universe(self):
+        """Test S_of_K for closed geometry (Ωk < 0)."""
         Ωk = -0.1
         r = 0.5
 
@@ -168,7 +106,7 @@ class TestCurvaturePhysics:
         h = 1.0
         Ωcb0 = 0.20
         Ωk0 = 0.1
-        m_nu = 0.34
+        m_nu = (0.1, 0.12, 0.12)
         w0 = -0.2
         wa = -2.6
         z = 1.5
@@ -186,31 +124,30 @@ class TestCurvaturePhysics:
         assert np.isclose(dL / dA, (1 + z)**2, rtol=1e-10)
 
     def test_curvature_cases_comparison(self):
-        """Test that open (Ωk<0), flat (Ωk=0), and closed (Ωk>0) give different results."""
+        """Compare open (Ωk>0), flat (Ωk=0), and closed (Ωk<0) at fixed matter density."""
         h = 0.67
         Ωcb0 = (0.022 + 0.12) / h**2
         z = 1.0
 
         # Test three curvature cases
-        E_open = E_z(z, Ωcb0, h, Ωk0=-0.01)
+        E_closed = E_z(z, Ωcb0, h, Ωk0=-0.01)
         E_flat = E_z(z, Ωcb0, h, Ωk0=0.0)
-        E_closed = E_z(z, Ωcb0, h, Ωk0=0.01)
+        E_open = E_z(z, Ωcb0, h, Ωk0=0.01)
 
         # They should all be different
         assert not np.isclose(E_open, E_flat, rtol=1e-3)
         assert not np.isclose(E_flat, E_closed, rtol=1e-3)
         assert not np.isclose(E_open, E_closed, rtol=1e-3)
 
-        # Open universe has lower E(z) (more expansion)
-        assert E_open < E_flat < E_closed
+        assert E_closed < E_flat < E_open
 
         # Test distances
-        dA_open = dA_z(z, Ωcb0, h, Ωk0=-0.01)
+        dA_closed = dA_z(z, Ωcb0, h, Ωk0=-0.01)
         dA_flat = dA_z(z, Ωcb0, h, Ωk0=0.0)
-        dA_closed = dA_z(z, Ωcb0, h, Ωk0=0.01)
+        dA_open = dA_z(z, Ωcb0, h, Ωk0=0.01)
 
-        # Open universe has larger angular diameter distance
-        assert dA_open > dA_flat > dA_closed
+        # Ordering for these parameters at z = 1, not a geometry-only rule.
+        assert dA_closed > dA_flat > dA_open
 
     def test_closure_relation_with_curvature(self):
         """Test that Ωγ + Ωcb + Ων + ΩΛ + Ωk = 1 at all times."""
