@@ -49,8 +49,9 @@ Exactly three masses are required; the default is `(0, 0, 0)`. Scalar totals
 are rejected, and no mass hierarchy is inferred. Masses and Neff can be
 differentiated; the prescription and growth species are static choices.
 
-The dimensionless Fermi–Dirac integral is tabulated once at import. Runtime
-expansion, distances and growth use lookup interpolation, with a moment-series
+The dimensionless Fermi–Dirac integral is tabulated once at import using
+Gauss–Legendre quadrature with 64 nodes on each of `[0, 1]` and `[1, 64]`.
+Runtime expansion, distances and growth use lookup interpolation, with a moment-series
 extension for very large arguments, **not repeated momentum quadrature**.
 Distance integration still uses its existing 100-point redshift quadrature.
 
@@ -131,7 +132,8 @@ Distance integration still uses its existing 100-point redshift quadrature.
         - __call__
 
 !!! note "Postprocessing signature"
-    Custom postprocessing functions should use the AbstractCosmologicalEmulators.jl-compatible signature
+    `run_emulator` calls this hook after denormalization; no separate call is
+    needed. Custom postprocessors should use the AbstractCosmologicalEmulators.jl-compatible signature
     `postprocessing(input_params, output, emulator)`. Legacy four-argument
     functions with `auxiliary_params` are accepted for backward compatibility
     but are not the canonical 0.6.0 API.

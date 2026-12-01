@@ -191,7 +191,8 @@ so masking invalid batch entries does not poison valid shared-parameter gradient
 
 Saved CLASS and Julia primal/gradient references are in
 `tests/data/neutrino_neff/`. The Fermi–Dirac lookup table is constructed once
-using 128-point momentum quadrature. Runtime evaluations use interpolation
+using Gauss–Legendre momentum quadrature with 64 nodes on each of `[0, 1]`
+and `[1, 64]`. Runtime evaluations use interpolation
 (with a large-argument moment expansion), not repeated momentum integration.
 The CLASS growth fixture tests its background ODE, not its perturbation growth.
 

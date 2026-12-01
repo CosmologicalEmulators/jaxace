@@ -1,23 +1,48 @@
-"""Neutrino Fermi-Dirac lookup table against saved original-quadrature references."""
+"""Neutrino lookup accuracy and compatibility with saved density references."""
 from pathlib import Path
 
 import jax
 import jax.numpy as jnp
 import numpy as np
 import pytest
+from scipy.integrate import quad
 
 import jaxace  # noqa: F401  (enables float64 like the public package)
 from jaxace import _neutrinos as nu
 from jaxace import background as bg
 
 DATA = Path(__file__).parent / "data/neutrino_lookup"
-REF = np.loadtxt(DATA / "quadrature_reference.txt")
-Y, F_REF, FY_REF, FYY_REF = REF.T
+Y = np.unique(np.r_[np.loadtxt(DATA / "quadrature_reference.txt", usecols=0),
+                    np.geomspace(1e-4, 1e5, 101), .005, .015, .025, nu._YMAX])
 RTOL = 1e-11
 
 
 def fd(y):
     return nu._fd_integral(y)
+
+
+@pytest.fixture(scope="module")
+def adaptive_reference():
+    # Keep the original sample coordinates, but not the original rule's bias.
+    # Adaptive integration over the full momentum domain is independent of the
+    # fixed Gauss–Legendre rule used in production.
+    def integrands(q, y):
+        occupation = np.exp(-q)
+        weight = q**2 * occupation/(1+occupation)
+        energy = np.hypot(q, y)
+        return weight*energy, weight*(y/energy), weight*(q/energy)**2/energy
+
+    def reference(y, component):
+        def f(q):
+            return integrands(q, y)[component]
+
+        # Give the adaptive integrator the small-q crossover for F'' as well.
+        points = [y] if 1e-10 <= y < 1. else None
+        low = quad(f, 0., 1., epsabs=1e-15, epsrel=2e-13, points=points)[0]
+        high = quad(f, 1., np.inf, epsabs=1e-15, epsrel=2e-13)[0]
+        return low + high
+
+    return np.array([[reference(y, component) for y in Y] for component in range(3)])
 
 
 def _density_cases():
@@ -35,31 +60,32 @@ def test_x64_enabled():
     assert jnp.asarray(1.).dtype == jnp.float64
 
 
-def test_values_match_saved_quadrature():
-    got = np.array(fd(jnp.asarray(Y)))
-    assert np.max(np.abs(got/F_REF-1)) < RTOL
+def test_values_match_adaptive_quadrature(adaptive_reference):
+    got = np.asarray(jax.jit(fd)(jnp.asarray(Y)))
+    np.testing.assert_allclose(got, adaptive_reference[0], rtol=1e-12, atol=0.)
 
 
-def test_forward_and_reverse_first_derivative():
+def test_forward_and_reverse_first_derivative(adaptive_reference):
     # Hermite cells are cubic in log1p(y): F_y error ~7e-11 absolute (measured),
     # i.e. <1e-7 relative to the local slope for y > 1e-3.
     yj = jnp.asarray(Y)
-    g = np.array(jax.vmap(jax.grad(fd))(yj))
+    g = np.array(jax.jit(jax.vmap(jax.grad(fd)))(yj))
     f = np.array(jax.vmap(lambda y: jax.jvp(fd, (y,), (1.,))[1])(yj))
-    assert np.max(np.abs(g-FY_REF)) < 2e-10
-    assert np.max(np.abs(f-FY_REF)) < 2e-10
+    fy_ref = adaptive_reference[1]
+    assert np.max(np.abs(g-fy_ref)) < 2e-10
+    assert np.max(np.abs(f-fy_ref)) < 2e-10
     big = Y > 1e-3
-    assert np.max(np.abs(g[big]/FY_REF[big]-1)) < 2e-7
-    assert np.max(np.abs(f[big]/FY_REF[big]-1)) < 2e-7
+    assert np.max(np.abs(g[big]/fy_ref[big]-1)) < 2e-7
+    assert np.max(np.abs(f[big]/fy_ref[big]-1)) < 2e-7
     assert np.allclose(f, g, rtol=1e-14, atol=0)
 
 
-def test_zero_derivative_exact_and_second_derivative():
+def test_zero_derivative_exact_and_second_derivative(adaptive_reference):
     assert float(jax.grad(fd)(0.)) == 0.
     assert float(jax.jacfwd(fd)(0.)) == 0.
     sel = Y < 1e4
     d2 = np.array(jax.vmap(jax.grad(jax.grad(fd)))(jnp.asarray(Y[sel])))
-    assert np.max(np.abs(d2-FYY_REF[sel])) < 2e-6
+    assert np.max(np.abs(d2-adaptive_reference[2, sel])) < 2e-6
 
 
 def test_negative_y_is_even_and_zero_mass_gradient_is_zero():

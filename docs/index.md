@@ -80,6 +80,10 @@ loads one on demand and caches it in the same dictionary.
 
 ## Postprocessing API
 
+`GenericEmulator.run_emulator` calls the postprocessor automatically after
+denormalizing the network output. All official scalar artifacts use the
+identity hook, so their denormalized outputs are returned unchanged.
+
 Since version 0.6.0, custom `GenericEmulator` postprocessing follows the same
 signature as `AbstractCosmologicalEmulators.jl`:
 
@@ -88,8 +92,8 @@ def postprocessing(input_params, output, emulator):
     return output
 ```
 
-`load_trained_emulator` expects `postprocessing.py` to define a function with
-that signature. Older four-argument postprocessing functions with
+If an artifact supplies a custom `postprocessing.py`, define its function
+with that signature. Older four-argument postprocessing functions with
 `auxiliary_params` are still accepted for compatibility, but the three-argument
 form is the supported API.
 

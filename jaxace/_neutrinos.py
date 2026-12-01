@@ -18,12 +18,12 @@ SIGMA_B = 2*np.pi**5*1.3806504e-23**4/(15*6.62606896e-34**3*2.99792458e8**2)
 OMEGA_GAMMA_H2 = ((4*SIGMA_B/2.99792458e8*TCMB**4) /
                   (3*2.99792458e8**2*1e10/3.085677581282e22**2/(8*np.pi*6.67428e-11)))
 
-# Integrate the FD distribution over q in [0,64]. The omitted exponential tail
-# is negligible; 128 nodes resolve the small-mass transition (tested against
-# saved CLASS and Julia references). Only the host-side table build uses it.
-_nodes, _weights = np.polynomial.legendre.leggauss(128)
-_Q = 32*(_nodes+1)
-_W = 32*_weights*_Q**2/(1+np.exp(_Q))
+# As in the Julia table builder, split the Gauss–Legendre rule at q = 1
+# to resolve the small-y transition. The tail beyond q = 64 is negligible.
+# Keep 128 total nodes (64 per panel) and build the table on the host.
+_nodes, _weights = np.polynomial.legendre.leggauss(64)
+_Q = np.concatenate(((_nodes+1)/2, 1+63*(_nodes+1)/2))
+_W = np.concatenate((_weights/2, 63*_weights/2))*_Q**2/(1+np.exp(_Q))
 
 # Universal dimensionless F(y) = sum_q W sqrt(Q^2+y^2), y = a m/(kB T Tcmb).
 # Cubic Hermite cells, uniform in u = log1p(y), built from the exact F and F_y of
