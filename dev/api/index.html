@@ -2053,8 +2053,9 @@ fix the masses or take a degenerate mass sum. See <a href="../migration/">Migrat
 <p>Exactly three masses are required; the default is <code>(0, 0, 0)</code>. Scalar totals
 are rejected, and no mass hierarchy is inferred. Masses and Neff can be
 differentiated; the prescription and growth species are static choices.</p>
-<p>The dimensionless Fermi–Dirac integral is tabulated once at import. Runtime
-expansion, distances and growth use lookup interpolation, with a moment-series
+<p>The dimensionless Fermi–Dirac integral is tabulated once at import using
+Gauss–Legendre quadrature with 64 nodes on each of <code>[0, 1]</code> and <code>[1, 64]</code>.
+Runtime expansion, distances and growth use lookup interpolation, with a moment-series
 extension for very large arguments, <strong>not repeated momentum quadrature</strong>.
 Distance integration still uses its existing 100-point redshift quadrature.</p>
 <ul>
@@ -4146,7 +4147,8 @@ in Artifacts.toml. Subsequent uses will load from the local cache
 
 </div><div class="admonition note">
 <p class="admonition-title">Postprocessing signature</p>
-<p>Custom postprocessing functions should use the AbstractCosmologicalEmulators.jl-compatible signature
+<p><code>run_emulator</code> calls this hook after denormalization; no separate call is
+needed. Custom postprocessors should use the AbstractCosmologicalEmulators.jl-compatible signature
 <code>postprocessing(input_params, output, emulator)</code>. Legacy four-argument
 functions with <code>auxiliary_params</code> are accepted for backward compatibility
 but are not the canonical 0.6.0 API.</p>

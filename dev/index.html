@@ -933,13 +933,16 @@ is not an independent accuracy test; some fits predict nonpositive distances.</p
 <code>jaxace.list_emulators()</code> still lists all available models; <code>jaxace.get_emulator(name)</code>
 loads one on demand and caches it in the same dictionary.</p>
 <h2 id="postprocessing-api">Postprocessing API<a class="headerlink" href="#postprocessing-api" title="Permanent link">&para;</a></h2>
+<p><code>GenericEmulator.run_emulator</code> calls the postprocessor automatically after
+denormalizing the network output. All official scalar artifacts use the
+identity hook, so their denormalized outputs are returned unchanged.</p>
 <p>Since version 0.6.0, custom <code>GenericEmulator</code> postprocessing follows the same
 signature as <code>AbstractCosmologicalEmulators.jl</code>:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">postprocessing</span><span class="p">(</span><span class="n">input_params</span><span class="p">,</span> <span class="n">output</span><span class="p">,</span> <span class="n">emulator</span><span class="p">):</span>
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>    <span class="k">return</span> <span class="n">output</span>
 </span></code></pre></div>
-<p><code>load_trained_emulator</code> expects <code>postprocessing.py</code> to define a function with
-that signature. Older four-argument postprocessing functions with
+<p>If an artifact supplies a custom <code>postprocessing.py</code>, define its function
+with that signature. Older four-argument postprocessing functions with
 <code>auxiliary_params</code> are still accepted for compatibility, but the three-argument
 form is the supported API.</p>
 <h2 id="performance">Performance<a class="headerlink" href="#performance" title="Permanent link">&para;</a></h2>
