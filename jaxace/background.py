@@ -1498,10 +1498,16 @@ def growth_solver(
     log_a_span = jnp.log(a_span)
 
     # One solve serves every evaluation point: the two range endpoints used by
-    # the extrapolation branches, followed by the requested points.
+    # the extrapolation branches, followed by the requested points. Points
+    # outside the integration range take those branches, so the solution is
+    # sampled at their clamped positions: the dense solution is NaN outside the
+    # range, and a NaN tangent there would survive the selection below.
     sampled = _growth_solve(
         jnp.concatenate(
-            [jnp.stack([log_a_min, log_a_max]), jnp.atleast_1d(log_a_span)]
+            [
+                jnp.stack([log_a_min, log_a_max]),
+                jnp.atleast_1d(jnp.clip(log_a_span, log_a_min, log_a_max)),
+            ]
         ),
         args,
         species,

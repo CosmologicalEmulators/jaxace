@@ -1496,3 +1496,24 @@ class TestGrowthParameterGradients:
 
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
+
+
+def test_growth_gradient_is_finite_outside_the_integration_range():
+    """Reverse mode matches forward mode across the extrapolated ends.
+
+    Points before the integration start take the matter-dominated branch, but
+    the solver used to be sampled there too, and its NaN tangent poisoned the
+    shared parameter cotangent of every point in reverse mode.
+    """
+
+    a = jnp.array([1 / 2000.0, 1 / 1100.0, 1 / 50.0, 0.5, 1.0, 1.02])
+    for points in (a, a[1]):
+        def growth(params, points=points):
+            Ωcb0, mν = params
+            return background.growth_solver(points, Ωcb0, 0.67, mν)
+
+        params = jnp.array([0.31, 0.06])
+        forward = jax.jacfwd(growth)(params)
+        reverse = jax.jacrev(growth)(params)
+        assert np.all(np.isfinite(reverse))
+        np.testing.assert_allclose(reverse, forward, rtol=1e-12, atol=1e-15)
