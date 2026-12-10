@@ -18,9 +18,12 @@ def test_scalar_growth_reference(species):
         selected = rows[(rows[:, 0] == mass) & (rows[:, 1] == (species == "m"))]
         z = jnp.asarray(selected[:, 2])
         d, f = D_f_z(z, .1424/.67**2, .67, mν=mass, species=species)
-        np.testing.assert_allclose(d, selected[:, 4], rtol=2e-10, atol=2e-12)
-        np.testing.assert_allclose(f, selected[:, 5], rtol=2e-10, atol=2e-12)
-        np.testing.assert_allclose(E_z(z, .1424/.67**2, .67, mν=mass), selected[:, 3], rtol=2e-13)
+        # Under jax 0.10.2 the commit that froze this fixture reproduces its
+        # mν=0.75 rows only to 3e-11 in E and 5e-10 in D and f (the other masses
+        # to 1e-14), so tighter tolerances test the jax/XLA build, not the code.
+        np.testing.assert_allclose(d, selected[:, 4], rtol=1e-9, atol=2e-12)
+        np.testing.assert_allclose(f, selected[:, 5], rtol=1e-9, atol=2e-12)
+        np.testing.assert_allclose(E_z(z, .1424/.67**2, .67, mν=mass), selected[:, 3], rtol=1e-10)
 
 
 def test_zero_vector_source_has_no_spurious_radiation():
