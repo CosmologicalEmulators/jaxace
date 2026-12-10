@@ -1368,8 +1368,9 @@ class TestGrowthParameterGradients:
     # Worst measured error over these three cosmologies, both species, and both
     # D and f. mν is the outlier because ΩνE2 reads a C¹-only Akima spline, so
     # ∂(RHS)/∂mν is discontinuous at every knot and refining the mesh converges
-    # only slowly; the others sit at or below 4e-6.
-    RTOL_MNU = 1e-4
+    # only slowly; on the 1000-step derivative mesh the worst case is 2.1e-4
+    # (heavy_nu, species "m"). The others sit at or below 4e-6.
+    RTOL_MNU = 3e-4
     RTOL_OTHER = 1e-5
 
     def _converged(self, params, species):

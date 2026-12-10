@@ -1305,13 +1305,14 @@ _GROWTH_U0 = jnp.array([_GROWTH_AMIN, _GROWTH_AMIN])  # [D, dD/d(log a)] at a_mi
 # not of the differentiation).
 #
 # A uniform log(a) mesh is the matched shape here, since the knots are
-# themselves uniform in log a. Convergence against a 16000-step reference is
-# limited by those kinks and so is slow (~n^-0.65): 250 steps leave dD/dmν at
-# 4.4e-4 relative, 4000 steps reach 2.9e-5, with every other parameter already
-# at ~1e-6 throughout. 4000 is chosen because the cost of this solve is
-# dominated by fixed per-call adjoint overhead rather than by the step count,
-# so refining it is nearly free.
-_GROWTH_DERIVATIVE_STEPS = 4000
+# themselves uniform in log a. Against a 16000-step reference, dD/dmν has a
+# worst-case relative error of 1e-3 (species "m") at 250 steps, 3e-4 at 1000,
+# and 2e-5 at 4000; every other parameter is below 2e-7 at all three. The
+# derivative's cost grows linearly with the step count. 1000 steps is where
+# the tangent's error on D itself, for a 1-sigma parameter step, falls to
+# 1e-6, the rtol the primal solve is held to; finer meshes buy accuracy the
+# primal value does not have.
+_GROWTH_DERIVATIVE_STEPS = 1000
 
 
 def _growth_diffeqsolve(
