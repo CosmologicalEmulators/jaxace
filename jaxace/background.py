@@ -1402,10 +1402,13 @@ def _growth_solve_jvp(species, primals, tangents):
         (d_log_a_eval,),
     )
 
-    # Parameter tangents need the uniform mesh. DirectAdjoint is the only
-    # diffrax adjoint that is both forward-mode differentiable and
-    # transposable, which is what lets JAX derive the VJP from this rule.
-    _, param_tangent = jax.jvp(
+    # Parameter tangents need the uniform mesh. Its sensitivity matrix
+    # ∂(D, dD/dlog a)/∂params is computed forward-mode from the primals alone
+    # (DirectAdjoint supports forward mode), so the tangent below is a
+    # contraction that is linear in ``d_params`` and transposes to a
+    # contraction. Reverse mode then never differentiates back through the
+    # uniform-mesh steps.
+    sensitivity = jax.jacfwd(
         lambda p: _growth_diffeqsolve(
             log_a_eval,
             p,
@@ -1414,9 +1417,11 @@ def _growth_solve_jvp(species, primals, tangents):
             dt0=(_GROWTH_LOG_A_MAX - _GROWTH_LOG_A_MIN) / _GROWTH_DERIVATIVE_STEPS,
             adjoint=diffrax.DirectAdjoint(),
             max_steps=_GROWTH_DERIVATIVE_STEPS + 1,
-        ),
-        (params,),
-        (d_params,),
+        )
+    )(params)
+    param_tangent = sum(
+        jnp.tensordot(column, tangent, axes=jnp.ndim(tangent))
+        for column, tangent in zip(sensitivity, d_params)
     )
 
     return primal_out, eval_tangent + param_tangent
