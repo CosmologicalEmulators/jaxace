@@ -12,8 +12,6 @@ from typing import Optional, Union
 
 import jax
 import jax.numpy as jnp
-from .utils import prepare_akima_spline, evaluate_akima_spline
-import quadax
 
 # Allow user to configure precision via environment variable
 if os.environ.get("JAXACE_ENABLE_X64", "true").lower() == "true":
@@ -400,142 +398,44 @@ def gety(
     return m_nu * a / (kB * T_nu)
 
 
+# Fermi-Dirac integrals F(y) = ∫ x² sqrt(x²+y²) / (e^x+1) dx and its y-derivative
+# are evaluated by the trapezoid rule in s = ln x on the fixed nodes
+# s_i = _FD_LOG_X_MIN + i * _FD_STEP, i = 0 .. _FD_NODES-1.
+#
+# In s the integrand is analytic in the strip |Im s| < π/2 for every y: its
+# singularities, x = ±iy (branch points) and x = iπ(2k+1) (poles of the Fermi
+# factor), all lie on Im s = π/2. The trapezoid error is then O(exp(-π²/step)),
+# 1e-17 for step 0.25, and the integrand decays like e^{3s} below and
+# double-exponentially above, so truncating the nodes costs only
+# ~x_min²/3 ≈ 1e-11 relative (dF/dy at small y) and e^{-x_max} ≈ 1e-19.
+# Against 30-digit mpmath quadrature over 0 <= y <= 4000 (mν <= 0.5 eV at a <= 1.01
+# gives y <= 3003) the relative error of F is <= 1e-13 and of dF/dy <= 1e-11.
+_FD_STEP = 0.25
+_FD_LOG_X_MIN = -12.0
+_FD_NODES = 64
+_FD_X = jnp.exp(_FD_LOG_X_MIN + _FD_STEP * jnp.arange(_FD_NODES))
+# trapezoid weights including the Jacobian dx = x ds and the y-independent factors
+_FD_W = _FD_STEP * _FD_X**3 / (jnp.exp(_FD_X) + 1.0)
+
+
 def F(y: Union[float, jnp.ndarray]) -> Union[float, jnp.ndarray]:
-    def singleF(y_val):
-        def integrand(x):
-            return x**2 * jnp.sqrt(x**2 + y_val**2) / (jnp.exp(x) + 1.0)
+    """
+    Fermi-Dirac integral F(y) = ∫₀^∞ x² sqrt(x²+y²) / (e^x+1) dx.
 
-        result, _ = quadax.quadgk(
-            integrand,
-            jnp.array([0.0, jnp.inf], dtype=jnp.result_type(y_val, jnp.float64)),
-            epsabs=1e-15,
-            epsrel=1e-12,
-            order=61,
-        )
-        return result
-
-    # Handle both scalar and array inputs
-    if jnp.isscalar(y) or y.ndim == 0:
-        return singleF(y)
-    else:
-        return jax.vmap(singleF)(y)
+    Fixed-node quadrature, exact derivative is :func:`dFdy`.
+    """
+    y = jnp.asarray(y, dtype=jnp.result_type(y, jnp.float64))[..., None]
+    return jnp.sum(_FD_W * jnp.sqrt(_FD_X**2 + y**2), axis=-1)
 
 
 def dFdy(y: Union[float, jnp.ndarray]) -> Union[float, jnp.ndarray]:
-    def singledFdy(y_val):
-        def integrand(x):
-            sqrt_term = jnp.sqrt(x**2 + y_val**2)
-            return x**2 * y_val / (sqrt_term * (jnp.exp(x) + 1.0))
+    """
+    Derivative dF/dy = ∫₀^∞ x² y / (sqrt(x²+y²) (e^x+1)) dx.
 
-        result, _ = quadax.quadgk(
-            integrand,
-            jnp.array([0.0, jnp.inf], dtype=jnp.result_type(y_val, jnp.float64)),
-            epsabs=1e-15,
-            epsrel=1e-12,
-            order=61,
-        )
-        return result
-
-    # Handle both scalar and array inputs
-    if jnp.isscalar(y) or y.ndim == 0:
-        return singledFdy(y)
-    else:
-        return jax.vmap(singledFdy)(y)
-
-
-# Module-level interpolants - initialized once and reused
-_F_interpolator = None
-_dFdy_interpolator = None
-_interpolants_initialized = False
-
-
-def initialize_interpolants():
-    global _F_interpolator, _dFdy_interpolator, _interpolants_initialized
-
-    if _interpolants_initialized:
-        return True
-
-    try:
-        # Implement Effort.jl's dual-grid approach
-        # Grid parameters following Effort.jl specifications
-        min_y = 0.001  # Minimum y value
-        max_y = 1000.0  # Maximum y value for extended range
-
-        # F_interpolant grid: 100 points (min_y to 100) + 1,000 points (100.1 to max_y)
-        # Full Effort.jl specification
-        F_y_low = jnp.logspace(jnp.log10(min_y), jnp.log10(100.0), 100)
-        F_y_high = jnp.logspace(jnp.log10(100.1), jnp.log10(max_y), 1000)
-        F_y_grid = jnp.concatenate([F_y_low, F_y_high])
-
-        # dFdy_interpolant grid: 10,000 points (min_y to 10) + 10,000 points (10.1 to max_y)
-        # Full Effort.jl specification
-        dFdy_y_low = jnp.logspace(jnp.log10(min_y), jnp.log10(10.0), 10000)
-        dFdy_y_high = jnp.logspace(jnp.log10(10.1), jnp.log10(max_y), 10000)
-        dFdy_y_grid = jnp.concatenate([dFdy_y_low, dFdy_y_high])
-
-        # Compute F values for F grid using JAX vectorization
-        F_values = F(F_y_grid)  # F function should handle arrays
-
-        # Compute dFdy values for dFdy grid using JAX vectorization
-        dFdy_values = dFdy(dFdy_y_grid)  # dFdy function should handle arrays
-
-        # Validate computed values
-        if not jnp.all(jnp.isfinite(F_values)):
-            raise ValueError("F values contain non-finite entries")
-        if not jnp.all(jnp.isfinite(dFdy_values)):
-            raise ValueError("dFdy values contain non-finite entries")
-        if not jnp.all(F_values > 0):
-            raise ValueError("F values must be positive")
-        if not jnp.all(dFdy_values >= 0):
-            raise ValueError("dFdy values must be non-negative")
-
-        # Create separate Akima interpolators with their respective optimized grids
-        _F_interpolator = prepare_akima_spline(F_values, F_y_grid)
-        _dFdy_interpolator = prepare_akima_spline(dFdy_values, dFdy_y_grid)
-
-        _interpolants_initialized = True
-        return True
-
-    except Exception as e:
-        import warnings
-        warnings.warn(f"Failed to initialize interpolants: {e}")
-        return False
-
-
-@jax.jit
-def F_interpolant(y: Union[float, jnp.ndarray]) -> Union[float, jnp.ndarray]:
-    global _F_interpolator
-
-    if _F_interpolator is None:
-        raise RuntimeError(
-            "F interpolant not initialized. Call initialize_interpolants() first."
-        )
-
-    # Input validation (must be JAX-traceable)
-    y = jnp.asarray(y)
-
-    # Interpolate
-    result = evaluate_akima_spline(_F_interpolator, y)
-
-    return result
-
-
-@jax.jit
-def dFdy_interpolant(y: Union[float, jnp.ndarray]) -> Union[float, jnp.ndarray]:
-    global _dFdy_interpolator
-
-    if _dFdy_interpolator is None:
-        raise RuntimeError(
-            "dFdy interpolant not initialized. Call initialize_interpolants() first."
-        )
-
-    # Input validation (must be JAX-traceable)
-    y = jnp.asarray(y)
-
-    # Interpolate
-    result = evaluate_akima_spline(_dFdy_interpolator, y)
-
-    return result
+    Same nodes as :func:`F`, so it equals the derivative of the quadrature of F.
+    """
+    y = jnp.asarray(y, dtype=jnp.result_type(y, jnp.float64))[..., None]
+    return jnp.sum(_FD_W * y / jnp.sqrt(_FD_X**2 + y**2), axis=-1)
 
 
 @jax.jit
@@ -571,23 +471,23 @@ def ΩνE2(
     if m_nu_array.ndim == 0:
         # Single mass case
         y = m_nu_array * a / (kB * T_nu)
-        sum_interpolant = F_interpolant(y)
+        sum_F = F(y)
     else:
         # Multiple masses case (sum over species)
         def compute_F_for_mass(mass):
             y = mass * a / (kB * T_nu)
-            return F_interpolant(y)
+            return F(y)
 
         F_values = jax.vmap(compute_F_for_mass)(m_nu_array)
-        sum_interpolant = jnp.sum(F_values)
+        sum_F = jnp.sum(F_values)
 
-    # Exact Effort.jl formula: 15/π^4 * Γν^4 * Ωγ0/a^4 * sum_interpolant
+    # Exact Effort.jl formula: 15/π^4 * Γν^4 * Ωγ0/a^4 * sum_F
     result = (
         (15.0 / jnp.pi**4)
         * jnp.power(Gamma_nu, 4.0)
         * Ωγ0
         * jnp.power(a, -4.0)
-        * sum_interpolant
+        * sum_F
     )
 
     return result
@@ -611,15 +511,6 @@ def dΩνE2da(
         # For array inputs, use vmap to vectorize the gradient
         grad_fn = jax.vmap(jax.grad(lambda a_val: ΩνE2(a_val, Ωγ0, m_nu, N_eff)))
         return grad_fn(a)
-
-
-# Initialize interpolants on module import
-try:
-    _interpolants_initialized = initialize_interpolants()
-except Exception as e:
-    import warnings
-    warnings.warn(f"Could not initialize interpolants during module import: {e}")
-    _interpolants_initialized = False
 
 
 @jax.jit
@@ -1285,19 +1176,18 @@ _GROWTH_U0 = jnp.array([_GROWTH_AMIN, _GROWTH_AMIN])  # [D, dD/d(log a)] at a_mi
 
 # Number of uniform log(a) steps of the fixed-step RK4 growth solve.
 #
-# D and f converge at fourth order and are already within 1e-7 of an adaptive
-# rtol=1e-10 solve at 125 steps (worst over seven cosmologies, both species,
-# 0 <= z <= 138, including heavy neutrinos, extreme w0/wa and Ωk0 = ±0.05);
-# they sit at 6e-9 from 500 steps on. The parameter derivatives converge as
-# fast, except dD/dmν: ΩνE2 reads an Akima spline that is C¹ only, so
-# ∂A/∂mν jumps at every knot and a step containing a knot is only first-order
-# accurate. Against a 32000-step Tsit5 forward-mode reference, the worst
-# relative error of dD/dmν (dlnD/dmν for f) is 3.9e-4 (5.7e-4) at 500 steps,
-# 2.6e-4 (5.2e-4) at 1000 and 8.5e-5 (3.3e-4) at 2000; all other parameters
-# are below 2e-7 at every one of these. The cost grows linearly with the step
-# count; 2000 steps puts dD/dmν more than an order of magnitude below the 1.1e-3
-# of a 1000-step Tsit5 derivative mesh, measured against the same reference.
-_GROWTH_STEPS = 2000
+# The error is fourth order in the step for D, f and every parameter derivative
+# alike. Against a 32000-step Tsit5 forward-mode reference, the worst relative
+# error over six cosmologies (fiducial, mν = 0.3 eV, massless, Ωk0 = -0.1, and
+# two with extreme w0/wa/Ωk0), both species and 0 <= z <= 100 is, for
+# D / f / dD/dmν / dlnD/dmν / dlnD/dw0:
+#   250 steps   6.7e-9 / 1.5e-8 / 1.7e-8 / 3.3e-8 / 1.1e-7
+#   500 steps   4.3e-10 / 9.5e-10 / 1.0e-9 / 2.3e-9 / 6.7e-9
+#  1000 steps   2.7e-11 / 5.9e-11 / 6.2e-11 / 1.4e-10 / 4.2e-10
+#  2000 steps   1.7e-12 / 3.7e-12 / 3.8e-12 / 9.0e-12 / 2.6e-11
+# 1000 steps keeps every derivative column below 5e-10; the cost is linear in
+# the step count.
+_GROWTH_STEPS = 1000
 
 
 def _growth_coefficients(log_a, params, source_fn):

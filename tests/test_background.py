@@ -650,7 +650,9 @@ class TestComputedValues:
             (0.1, 5.686292609702345e+00, 1e-10),
             (1.0, 6.045645184985879e+00, 1e-10),
             (10.0, 1.912519061523235e+01, 1e-10),
-            (100.0, 1.803022821920456e+02, 1e-3)  # Higher tolerance for large y values
+            # 30-digit mpmath quadrature; the former frozen value 1.803022821920456e+02
+            # was 7e-4 off (quadgk at large y)
+            (100.0, 1.8042510076306485e+02, 1e-10),
         ]
 
         for y, expected, tol in F_test_cases:
@@ -670,6 +672,37 @@ class TestComputedValues:
             computed = dFdy(y)
             assert np.isclose(computed, expected, rtol=1e-10), \
                 f"dFdy({y}) = {computed:.15e}, expected {expected:.15e}"
+
+
+class TestFermiDiracIntegral:
+    """F(y) and dF/dy fixed-node quadrature against 30-digit mpmath values."""
+
+    # (y, F, dF/dy); y = 3003 is mν = 0.5 eV at a = 1.01
+    MPMATH = [
+        (0.0, 5.6821969769834755, 0.0),
+        (0.001, 5.6821973882165406, 0.00082246528944011154),
+        (0.1, 5.6862926097023457, 0.081637900685162613),
+        (0.43, 5.7553004364376662, 0.33037051179718565),
+        (1.0, 6.0456451849858794, 0.6702633330933688),
+        (10.0, 19.125190615232347, 1.7056430860812966),
+        (100.0, 180.42510076306485, 1.8019214785401985),
+        (3003.0, 5414.669204873581, 1.803084061171429),
+    ]
+
+    @pytest.mark.parametrize("y, F_ref, dF_ref", MPMATH)
+    def test_values(self, y, F_ref, dF_ref):
+        assert np.isclose(F(y), F_ref, rtol=1e-12, atol=0)
+        assert np.isclose(dFdy(y), dF_ref, rtol=1e-10, atol=0)
+
+    def test_dFdy_is_the_derivative_of_F(self):
+        y = jnp.array([0.0, 1e-3, 0.43, 1.0, 10.0, 3003.0])
+        assert np.allclose(jax.vmap(jax.grad(F))(y), dFdy(y), rtol=1e-13, atol=0)
+
+    def test_array_input_and_even_in_y(self):
+        y = jnp.array([[0.2, 2.0], [20.0, 200.0]])
+        assert F(y).shape == y.shape
+        assert np.allclose(F(-y), F(y), rtol=1e-14)
+        assert np.allclose(dFdy(-y), -dFdy(y), rtol=1e-14)
 
 
 class TestComputedValuesNewParams:
@@ -775,8 +808,8 @@ class TestComputedValuesNewParams:
             (0.1, 5.686292609702346e+00, 1e-10),
             (1.0, 6.045645184985880e+00, 1e-10),
             (10.0, 1.912519061523235e+01, 1e-10),
-            (100.0, 1.804251007630648e+02, 1e-3),  # Higher tolerance for large y
-            (500.0, 9.015660075295995e+02, 1e-3),  # Higher tolerance for large y
+            (100.0, 1.804251007630648e+02, 1e-10),
+            (500.0, 9.015660075295995e+02, 1e-10),
         ]
 
         for y, expected, tol in F_test_cases:
@@ -1280,9 +1313,8 @@ class TestGrowthSpeciesPrescriptions:
         )
         assert np.isclose(grad_h, fd_h, rtol=1e-3)
 
-        # dD/dmν is checked against a converged solve in TestGrowthSolve; a
-        # finite difference of D_z with a tiny step would only measure the
-        # Akima knots of the neutrino spline.
+        # dD/dmν is checked against a converged solve in TestGrowthSolve;
+        # here forward and reverse mode must agree.
         forward_mν = jax.jvp(
             lambda m: D_species_m(m, 0.67), (0.3,), (1.0,)
         )[1]
@@ -1299,8 +1331,8 @@ class TestGrowthSpeciesPrescriptions:
 
 
 # Cosmologies spanning the massive-neutrino regimes that matter for the growth
-# derivative: the fiducial minimal mass, a heavy mass whose y = mν a / (k_B T_ν)
-# runs off the top of the F(y) grid, and the massless edge case.
+# derivative: the fiducial minimal mass, a heavy mass (y = mν a / (k_B T_ν) of
+# order 10³ today), and the massless edge case.
 _GROWTH_GRADIENT_COSMOLOGIES = {
     "fiducial": jnp.array([0.30, 0.67, 0.06, -1.0, 0.0, 0.0]),
     "heavy_nu": jnp.array([0.32, 0.70, 0.30, -0.9, 0.2, 0.01]),
@@ -1347,18 +1379,17 @@ class TestGrowthSolve:
     Z = jnp.array([0.0, 0.5, 1.0, 2.0, 10.0, 100.0])
     LOG_A = jnp.log(1.0 / (1.0 + Z))
 
-    # Uniform mesh of the finite-difference reference derivatives. dD/dmν
-    # converges only as ~1/steps because the Akima spline in ΩνE2 makes
-    # ∂(RHS)/∂mν discontinuous at its knots: against a 32000-step reference
-    # this mesh is off by 1e-4, every other parameter by <1e-8.
+    # Uniform mesh of the finite-difference reference derivatives (every
+    # parameter, mν included, is within 1e-8 of a 32000-step reference).
     REFERENCE_STEPS = 8000
 
     # Worst measured relative errors over the three cosmologies and both
-    # species, against REFERENCE_STEPS: values below 1e-8; derivatives of
-    # D and f below 1e-6 except mν, which is 4e-4 at _GROWTH_STEPS = 2000.
-    RTOL_VALUE = 1e-7
-    RTOL_MNU = 1e-3
-    RTOL_OTHER = 1e-6
+    # species, against REFERENCE_STEPS at _GROWTH_STEPS = 1000: values 3e-10;
+    # derivatives of D and f 1e-7 for mν, 5e-8 or below for the other
+    # parameters (dominated by the central-difference reference).
+    RTOL_VALUE = 1e-9
+    RTOL_MNU = 3e-7
+    RTOL_OTHER = 1.5e-7
 
     def _solved(self, params, species):
         state = background._growth_solve(self.LOG_A, tuple(params), species)
@@ -1387,8 +1418,7 @@ class TestGrowthSolve:
 
         for index, param in enumerate(self.PARAM_NAMES):
             if param == "mν" and float(params[index]) == 0.0:
-                # A central difference would step to mν < 0, where F(y) is read
-                # off the low end of its interpolation grid.
+                # F is even in y, so dD/dmν = 0 and the relative error is undefined.
                 continue
             reference = self._reference_derivative(params, index, species)
             error = jnp.max(jnp.abs(jacobian[..., index] - reference)) / jnp.max(
@@ -1420,7 +1450,7 @@ class TestGrowthSolve:
 
     @pytest.mark.parametrize("name", ["fiducial", "massless"])
     def test_parameter_gradients_are_finite(self, name):
-        """Including at mν = 0, the low edge of the F(y) interpolation grid."""
+        """Including at mν = 0."""
         params = _GROWTH_GRADIENT_COSMOLOGIES[name]
         for species in ("cb", "m"):
             jacobian = jax.jacrev(lambda p, s=species: self._solved(p, s))(params)

@@ -24,7 +24,10 @@ def test_scalar_growth_reference(species):
         # adaptive reference, see TestGrowthSolve).
         np.testing.assert_allclose(d, selected[:, 4], rtol=1e-6, atol=2e-12)
         np.testing.assert_allclose(f, selected[:, 5], rtol=5e-6, atol=2e-12)
-        np.testing.assert_allclose(E_z(z, .1424/.67**2, .67, mν=mass), selected[:, 3], rtol=1e-10)
+        # The fixture's E(z) was generated with the Akima-interpolated F(y),
+        # which is off by up to 3e-8 here (mν = 0.75 eV); E_z now agrees with
+        # a tight quadgk evaluation of F(y) to 2e-15.
+        np.testing.assert_allclose(E_z(z, .1424/.67**2, .67, mν=mass), selected[:, 3], rtol=1e-7)
 
 
 def test_zero_vector_source_has_no_spurious_radiation():
