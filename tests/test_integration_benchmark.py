@@ -10,39 +10,37 @@ import pytest
 import jax
 import jax.numpy as jnp
 import numpy as np
+import quadax
 import time
 from jaxace.background import r̃_z, E_z, w0waCDMCosmology
 
 
 class TestIntegrationAccuracy:
-    """Compare GL quadrature accuracy with reference values."""
+    """Compare the mesh quadrature of r̃_z with adaptive Gauss-Kronrod."""
 
-    def test_precision_comparison_various_z(self):
-        """Compare precision at various redshifts using 9 GL points."""
-        # Ωcb0 = 0.25: omega_b + omega_c = 0.25 * 0.7^2 = 0.1225
-        cosmo = w0waCDMCosmology(ln10As=3.0, ns=0.96, h=0.7,
-                                 omega_b=0.04, omega_c=0.0825)
+    @pytest.mark.parametrize(
+        "mν, w0, wa, Ωk0",
+        [(0.0, -1.0, 0.0, 0.0), (0.3, -0.7, -0.5, 0.05), (0.06, -1.2, 0.4, -0.05)],
+    )
+    def test_precision_comparison_various_z(self, mν, w0, wa, Ωk0):
+        """r̃_z agrees with quadax.quadgk (rtol 1e-13) to 1e-12 up to z = 1e5."""
+        h = 0.7
+        Ωcb0 = (0.04 + 0.0825) / h**2
+        z_vals = jnp.array(
+            [-0.5, -0.1, 1e-6, 1e-3, 0.1, 0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 1100.0, 1e5]
+        )
+        result = r̃_z(z_vals, Ωcb0, h, mν, w0, wa, Ωk0)
 
-        z_vals = [0.1, 0.5, 1.0, 2.0, 5.0, 10.0, 20.0]
-        for z in z_vals:
-            result9 = cosmo.r̃_z(z)
+        def integrand(zp):
+            return 1.0 / E_z(zp, Ωcb0, h, mν, w0, wa, Ωk0)
 
-            # We use 9 GL points for all z
-            # Verify precision by computing with more points
-            from jaxace.background import r̃_z_single
-
-            # Compute Ωcb0 from omega_b and omega_c
-            Ωcb0 = (cosmo.omega_b + cosmo.omega_c) / cosmo.h**2
-
-            result_high_precision = r̃_z_single(
-                z, Ωcb0, cosmo.h, cosmo.m_nu, cosmo.w0, cosmo.wa, cosmo.omega_k,
-                n_points=25
-            )
-
-            rel_error = jnp.abs((result9 - result_high_precision) / result_high_precision)
-            # 9 points gives ~1e-4 to 1e-5 precision
-            assert rel_error < 2e-4, \
-                f"9-point GL error {rel_error} exceeds 2e-4 at z={z}"
+        reference = jnp.array(
+            [
+                quadax.quadgk(integrand, jnp.array([0.0, z]), epsabs=0.0, epsrel=1e-13)[0]
+                for z in z_vals
+            ]
+        )
+        np.testing.assert_allclose(result, reference, rtol=1e-12, atol=0.0)
 
 
 class TestPerformanceBenchmark:
