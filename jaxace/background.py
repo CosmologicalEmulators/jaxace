@@ -1661,15 +1661,8 @@ def f_z(
             species=species,
         )
 
-        # Apply numerical stability check
-        epsilon = 1e-15
-        D_safe = jnp.maximum(jnp.abs(D), epsilon)
-
         # Growth rate: f = (1/D) * dD/d(log a)
-        f = dD_dloga / D_safe
-
-        # Ensure physical bounds: 0 ≤ f ≤ 1
-        f = jnp.clip(f, 0.0, 1.0)
+        f = dD_dloga / D
 
         # Propagate NaN if needed
         input_nan = has_nan | jnp.isnan(z_array)
@@ -1688,15 +1681,8 @@ def f_z(
             species=species,
         )
 
-        # Apply numerical stability check element-wise
-        epsilon = 1e-15
-        D_safe_array = jnp.maximum(jnp.abs(D_array), epsilon)
-
         # Growth rate: f = (1/D) * dD/d(log a) element-wise
-        f_array = dD_dloga_array / D_safe_array
-
-        # Ensure physical bounds: 0 ≤ f ≤ 1
-        f_array = jnp.clip(f_array, 0.0, 1.0)
+        f_array = dD_dloga_array / D_array
 
         # Propagate NaN if needed.  Preserve element-wise NaNs in z while using
         # a safe placeholder for the ODE solution/evaluation above.
@@ -1736,15 +1722,8 @@ def D_f_z(z, Ωcb0, h, mν=0.0, w0=-1.0, wa=0.0, Ωk0=0.0, species="cb"):
             species=species,
         )
 
-        # Apply numerical stability check for growth rate computation
-        epsilon = 1e-15
-        D_safe = jnp.maximum(jnp.abs(D), epsilon)
-
         # Growth rate: f = (1/D) * dD/d(log a)
-        f = dD_dloga / D_safe
-
-        # Ensure physical bounds: 0 ≤ f ≤ 1
-        f = jnp.clip(f, 0.0, 1.0)
+        f = dD_dloga / D
 
         input_nan = has_nan | jnp.isnan(z_array)
         return (
@@ -1765,15 +1744,8 @@ def D_f_z(z, Ωcb0, h, mν=0.0, w0=-1.0, wa=0.0, Ωk0=0.0, species="cb"):
             species=species,
         )
 
-        # Apply numerical stability check element-wise
-        epsilon = 1e-15
-        D_safe_array = jnp.maximum(jnp.abs(D_array), epsilon)
-
         # Growth rate: f = (1/D) * dD/d(log a) element-wise
-        f_array = dD_dloga_array / D_safe_array
-
-        # Ensure physical bounds: 0 ≤ f ≤ 1
-        f_array = jnp.clip(f_array, 0.0, 1.0)
+        f_array = dD_dloga_array / D_array
 
         input_nan = has_nan | jnp.isnan(z_array)
         return (

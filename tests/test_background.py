@@ -408,7 +408,7 @@ class TestAdditionalFunctions:
         assert len(f_array) == len(z_array)
         assert jnp.all(jnp.isfinite(f_array))
         assert jnp.all(f_array > 0)  # Growth rate should be positive
-        assert jnp.all(f_array <= 1.0)  # Growth rate should be ≤ 1
+        assert jnp.all(f_array <= 1.0)  # Ωm(a) < 1 for this flat cosmology
 
 
 class TestJAXFeatures:
@@ -1396,6 +1396,20 @@ class TestGrowthSolve:
             )
             rtol = self.RTOL_MNU if param == "mν" else self.RTOL_OTHER
             assert error < rtol, f"{name}/{species} d/d{param}: {float(error):.2e}"
+
+    @pytest.mark.parametrize("species", ["cb", "m"])
+    def test_closed_cosmology_growth_rate_exceeds_one(self, species):
+        """f = dlnD/dlna > 1 where Ωm(a) > 1; f is not clipped and keeps its gradient."""
+        params = jnp.array([0.40, 0.60, 0.06, -1.0, 0.0, -0.1])
+        z = jnp.array([2.0, 5.0, 10.0])
+        reference = _reference_growth(jnp.log(1.0 / (1.0 + z)), params, species)[1]
+        assert jnp.all(reference > 1.0)
+
+        f = background.D_f_z(z, *params, species=species)[1]
+        assert np.allclose(f, reference, rtol=self.RTOL_VALUE, atol=0)
+
+        gradient = jax.jacrev(lambda p: background.D_f_z(z, *p, species=species)[1])(params)
+        assert jnp.all(gradient[:, 5] != 0.0)  # d f / d Ωk0
 
     @pytest.mark.parametrize("species", ["cb", "m"])
     def test_forward_and_reverse_parameter_gradients_agree(self, species):
