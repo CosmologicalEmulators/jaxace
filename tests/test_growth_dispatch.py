@@ -18,16 +18,12 @@ def test_scalar_growth_reference(species):
         selected = rows[(rows[:, 0] == mass) & (rows[:, 1] == (species == "m"))]
         z = jnp.asarray(selected[:, 2])
         d, f = D_f_z(z, .1424/.67**2, .67, mν=mass, species=species)
-        # The fixture holds the output of the adaptive rtol=1e-6 Tsit5 solve,
-        # which is off from the converged solution by up to 7e-7 in D and 3e-6
-        # in f; the fixed-step RK4 solve is within 3e-9 of it (an rtol=1e-10
-        # adaptive reference, see TestGrowthSolve).
-        np.testing.assert_allclose(d, selected[:, 4], rtol=1e-6, atol=2e-12)
-        np.testing.assert_allclose(f, selected[:, 5], rtol=5e-6, atol=2e-12)
-        # The fixture's E(z) was generated with the Akima-interpolated F(y),
-        # which is off by up to 3e-8 here (mν = 0.75 eV); E_z now agrees with
-        # a tight quadgk evaluation of F(y) to 2e-15.
-        np.testing.assert_allclose(E_z(z, .1424/.67**2, .67, mν=mass), selected[:, 3], rtol=1e-7)
+        # The fixture comes from tests/generate_growth_reference.py. The solve
+        # matches it to 2e-11 in D and f; E matches to rounding, and 1e-10
+        # covers the 3e-11 by which XLA builds differ at mν = 0.75.
+        np.testing.assert_allclose(d, selected[:, 4], rtol=1e-10, atol=2e-12)
+        np.testing.assert_allclose(f, selected[:, 5], rtol=1e-10, atol=2e-12)
+        np.testing.assert_allclose(E_z(z, .1424/.67**2, .67, mν=mass), selected[:, 3], rtol=1e-10)
 
 
 def test_zero_vector_source_has_no_spurious_radiation():
