@@ -212,60 +212,70 @@ class w0waCDMCosmology:
     m_nu: float = 0.0
     w0: float = -1.0
     wa: float = 0.0
+    n_massless_nu: int = 0
 
     def E_a(self, a: Union[float, jnp.ndarray]) -> Union[float, jnp.ndarray]:
         """Dimensionless Hubble parameter E(a) = H(a)/H0."""
         Ωcb0 = (self.omega_b + self.omega_c) / self.h**2
         Ωk0 = self.omega_k / self.h**2
-        return E_a(a, Ωcb0, self.h, mν=self.m_nu, w0=self.w0, wa=self.wa, Ωk0=Ωk0)
+        return E_a(a, Ωcb0, self.h, mν=self.m_nu, w0=self.w0, wa=self.wa, Ωk0=Ωk0,
+            n_massless_ν=self.n_massless_nu)
 
     def E_z(self, z: Union[float, jnp.ndarray]) -> Union[float, jnp.ndarray]:
         """Dimensionless Hubble parameter E(z) = H(z)/H0."""
         Ωcb0 = (self.omega_c + self.omega_b) / self.h**2
         Ωk0 = self.omega_k / self.h**2
-        return E_z(z, Ωcb0, self.h, mν=self.m_nu, w0=self.w0, wa=self.wa, Ωk0=Ωk0)
+        return E_z(z, Ωcb0, self.h, mν=self.m_nu, w0=self.w0, wa=self.wa, Ωk0=Ωk0,
+            n_massless_ν=self.n_massless_nu)
 
     def Ωm_a(self, a: Union[float, jnp.ndarray]) -> Union[float, jnp.ndarray]:
         """Matter density parameter Ωₘ(a) at scale factor a."""
         Ωcb0 = (self.omega_c + self.omega_b) / self.h**2
         Ωk0 = self.omega_k / self.h**2
-        return Ωm_a(a, Ωcb0, self.h, mν=self.m_nu, w0=self.w0, wa=self.wa, Ωk0=Ωk0)
+        return Ωm_a(a, Ωcb0, self.h, mν=self.m_nu, w0=self.w0, wa=self.wa, Ωk0=Ωk0,
+            n_massless_ν=self.n_massless_nu)
 
     def r̃_z(self, z: Union[float, jnp.ndarray]) -> Union[float, jnp.ndarray]:
         """Dimensionless comoving distance r̃(z)."""
         Ωcb0 = (self.omega_c + self.omega_b) / self.h**2
         Ωk0 = self.omega_k / self.h**2
-        return r̃_z(z, Ωcb0, self.h, mν=self.m_nu, w0=self.w0, wa=self.wa, Ωk0=Ωk0)
+        return r̃_z(z, Ωcb0, self.h, mν=self.m_nu, w0=self.w0, wa=self.wa, Ωk0=Ωk0,
+            n_massless_ν=self.n_massless_nu)
 
     def d̃M_z(self, z: Union[float, jnp.ndarray]) -> Union[float, jnp.ndarray]:
         """Dimensionless transverse comoving distance d̃M(z)."""
         Ωcb0 = (self.omega_c + self.omega_b) / self.h**2
         Ωk0 = self.omega_k / self.h**2
-        return d̃M_z(z, Ωcb0, self.h, mν=self.m_nu, w0=self.w0, wa=self.wa, Ωk0=Ωk0)
+        return d̃M_z(z, Ωcb0, self.h, mν=self.m_nu, w0=self.w0, wa=self.wa, Ωk0=Ωk0,
+            n_massless_ν=self.n_massless_nu)
 
     def d̃A_z(self, z: Union[float, jnp.ndarray]) -> Union[float, jnp.ndarray]:
         """Dimensionless angular diameter distance d̃A(z)."""
         Ωcb0 = (self.omega_c + self.omega_b) / self.h**2
         Ωk0 = self.omega_k / self.h**2
-        return d̃A_z(z, Ωcb0, self.h, mν=self.m_nu, w0=self.w0, wa=self.wa, Ωk0=Ωk0)
+        return d̃A_z(z, Ωcb0, self.h, mν=self.m_nu, w0=self.w0, wa=self.wa, Ωk0=Ωk0,
+            n_massless_ν=self.n_massless_nu)
 
     def r_z(self, z: Union[float, jnp.ndarray]) -> Union[float, jnp.ndarray]:
         """Line-of-sight comoving distance in Mpc."""
         Ωcb0 = (self.omega_c + self.omega_b) / self.h**2
         Ωk0 = self.omega_k / self.h**2
-        return r_z(z, Ωcb0, self.h, mν=self.m_nu, w0=self.w0, wa=self.wa, Ωk0=Ωk0)
+        return r_z(z, Ωcb0, self.h, mν=self.m_nu, w0=self.w0, wa=self.wa, Ωk0=Ωk0,
+            n_massless_ν=self.n_massless_nu)
 
     def dM_z(self, z: Union[float, jnp.ndarray]) -> Union[float, jnp.ndarray]:
         """Transverse comoving distance in Mpc (affected by curvature)."""
         Ωcb0 = (self.omega_c + self.omega_b) / self.h**2
         Ωk0 = self.omega_k / self.h**2
-        return dM_z(z, Ωcb0, self.h, mν=self.m_nu, w0=self.w0, wa=self.wa, Ωk0=Ωk0)
+        return dM_z(z, Ωcb0, self.h, mν=self.m_nu, w0=self.w0, wa=self.wa, Ωk0=Ωk0,
+            n_massless_ν=self.n_massless_nu)
 
     def dA_z(self, z: Union[float, jnp.ndarray]) -> Union[float, jnp.ndarray]:
         """Angular diameter distance in Mpc."""
         Ωcb0 = (self.omega_c + self.omega_b) / self.h**2
         Ωk0 = self.omega_k / self.h**2
-        return dA_z(z, Ωcb0, self.h, mν=self.m_nu, w0=self.w0, wa=self.wa, Ωk0=Ωk0)
+        return dA_z(z, Ωcb0, self.h, mν=self.m_nu, w0=self.w0, wa=self.wa, Ωk0=Ωk0,
+            n_massless_ν=self.n_massless_nu)
 
     def D_z(
         self, z: Union[float, jnp.ndarray], species: str = "cb"
@@ -281,7 +291,7 @@ class w0waCDMCosmology:
         Ωk0 = self.omega_k / self.h**2
         return D_z(
             z, Ωcb0, self.h, mν=self.m_nu, w0=self.w0, wa=self.wa, Ωk0=Ωk0,
-            species=species,
+            species=species, n_massless_ν=self.n_massless_nu,
         )
 
     def f_z(
@@ -298,7 +308,7 @@ class w0waCDMCosmology:
         Ωk0 = self.omega_k / self.h**2
         return f_z(
             z, Ωcb0, self.h, mν=self.m_nu, w0=self.w0, wa=self.wa, Ωk0=Ωk0,
-            species=species,
+            species=species, n_massless_ν=self.n_massless_nu,
         )
 
     def D_f_z(
@@ -315,20 +325,22 @@ class w0waCDMCosmology:
         Ωk0 = self.omega_k / self.h**2
         return D_f_z(
             z, Ωcb0, self.h, mν=self.m_nu, w0=self.w0, wa=self.wa, Ωk0=Ωk0,
-            species=species,
+            species=species, n_massless_ν=self.n_massless_nu,
         )
 
     def ρc_z(self, z: Union[float, jnp.ndarray]) -> Union[float, jnp.ndarray]:
         """Critical density at redshift z in M☉/Mpc³."""
         Ωcb0 = (self.omega_c + self.omega_b) / self.h**2
         Ωk0 = self.omega_k / self.h**2
-        return ρc_z(z, Ωcb0, self.h, mν=self.m_nu, w0=self.w0, wa=self.wa, Ωk0=Ωk0)
+        return ρc_z(z, Ωcb0, self.h, mν=self.m_nu, w0=self.w0, wa=self.wa, Ωk0=Ωk0,
+            n_massless_ν=self.n_massless_nu)
 
     def dL_z(self, z: Union[float, jnp.ndarray]) -> Union[float, jnp.ndarray]:
         """Luminosity distance at redshift z in Mpc."""
         Ωcb0 = (self.omega_c + self.omega_b) / self.h**2
         Ωk0 = self.omega_k / self.h**2
-        return dL_z(z, Ωcb0, self.h, mν=self.m_nu, w0=self.w0, wa=self.wa, Ωk0=Ωk0)
+        return dL_z(z, Ωcb0, self.h, mν=self.m_nu, w0=self.w0, wa=self.wa, Ωk0=Ωk0,
+            n_massless_ν=self.n_massless_nu)
 
     def Ωtot_z(self, z: Union[float, jnp.ndarray]) -> Union[float, jnp.ndarray]:
         """Total density parameter at redshift z (always 1.0 for flat universe)."""
@@ -428,6 +440,12 @@ def F(y: Union[float, jnp.ndarray]) -> Union[float, jnp.ndarray]:
     return jnp.sum(_FD_W * jnp.sqrt(_FD_X**2 + y**2), axis=-1)
 
 
+# F(0) from the same quadrature as every massive species, so that a massless
+# species counted here equals one passed with m = 0 to rounding. It differs
+# from the exact 7π⁴/120 by 9e-14 relative, inside the accuracy quoted for F.
+_F_MASSLESS = float(F(0.0))
+
+
 def dFdy(y: Union[float, jnp.ndarray]) -> Union[float, jnp.ndarray]:
     """
     Derivative dF/dy = ∫₀^∞ x² y / (sqrt(x²+y²) (e^x+1)) dx.
@@ -438,12 +456,13 @@ def dFdy(y: Union[float, jnp.ndarray]) -> Union[float, jnp.ndarray]:
     return jnp.sum(_FD_W * y / jnp.sqrt(_FD_X**2 + y**2), axis=-1)
 
 
-@jax.jit
+@partial(jax.jit, static_argnames=("n_massless_ν",))
 def ΩνE2(
     a: Union[float, jnp.ndarray],
     Ωγ0: Union[float, jnp.ndarray],
     m_nu: Union[float, jnp.ndarray],
     N_eff: Union[float, jnp.ndarray],
+    n_massless_ν: int = 0,
 ) -> Union[float, jnp.ndarray]:
     """
     Neutrino energy density parameter following Effort.jl exactly.
@@ -455,6 +474,12 @@ def ΩνE2(
     - $\\Gamma_\\nu = (4/11)^{1/3} \\cdot (N_{\\mathrm{eff}}/3)^{1/4}$
     - $y_i = m_{\\nu,i} a / (k_{\\mathrm{B}} T_\\nu)$ is the dimensionless neutrino parameter
     - $F(y)$ is the Fermi-Dirac integral ratio
+
+    ``m_nu`` holds the masses of the massive species (one scalar mass, or an
+    array with one entry per species). ``n_massless_ν`` is a static count of
+    additional massless species, each contributing the constant F(0)
+    (``_F_MASSLESS``). Passing ``[m, 0, 0]`` with ``n_massless_ν=0`` is equivalent to ``m``
+    with ``n_massless_ν=2`` but integrates the two massless species.
 
     Returns:
         Neutrino energy density parameter times E²(a).
@@ -479,7 +504,10 @@ def ΩνE2(
             return F(y)
 
         F_values = jax.vmap(compute_F_for_mass)(m_nu_array)
-        sum_F = jnp.sum(F_values)
+        sum_F = jnp.sum(F_values, axis=0)
+
+    # Massless species contribute the constant F(0), no per-call quadrature
+    sum_F = sum_F + n_massless_ν * _F_MASSLESS
 
     # Exact Effort.jl formula: 15/π^4 * Γν^4 * Ωγ0/a^4 * sum_F
     result = (
@@ -493,27 +521,28 @@ def ΩνE2(
     return result
 
 
-@jax.jit
+@partial(jax.jit, static_argnames=("n_massless_ν",))
 def dΩνE2da(
     a: Union[float, jnp.ndarray],
     Ωγ0: Union[float, jnp.ndarray],
     m_nu: Union[float, jnp.ndarray],
     N_eff: Union[float, jnp.ndarray],
+    n_massless_ν: int = 0,
 ) -> Union[float, jnp.ndarray]:
     # Use JAX autodiff for guaranteed consistency
     def energydensity_for_diff(a_val):
-        return ΩνE2(a_val, Ωγ0, m_nu, N_eff)
+        return ΩνE2(a_val, Ωγ0, m_nu, N_eff, n_massless_ν)
 
     # Handle both scalar and array inputs
     if jnp.isscalar(a) or a.ndim == 0:
         return jax.grad(energydensity_for_diff)(a)
     else:
         # For array inputs, use vmap to vectorize the gradient
-        grad_fn = jax.vmap(jax.grad(lambda a_val: ΩνE2(a_val, Ωγ0, m_nu, N_eff)))
+        grad_fn = jax.vmap(jax.grad(energydensity_for_diff))
         return grad_fn(a)
 
 
-@jax.jit
+@partial(jax.jit, static_argnames=("n_massless_ν",))
 def E_a(
     a: Union[float, jnp.ndarray],
     Ωcb0: Union[float, jnp.ndarray],
@@ -522,6 +551,7 @@ def E_a(
     w0: Union[float, jnp.ndarray] = -1.0,
     wa: Union[float, jnp.ndarray] = 0.0,
     Ωk0: Union[float, jnp.ndarray] = 0.0,
+    n_massless_ν: int = 0,
 ) -> Union[float, jnp.ndarray]:
     """
     Dimensionless Hubble parameter E(a) = H(a)/H0.
@@ -546,13 +576,14 @@ def E_a(
     # Convert inputs to arrays for consistent handling
     a_array = jnp.asarray(a)
 
-    # Check for NaN inputs
+    # Check for NaN inputs; a vector of species masses counts as one input
+    mν_nan = jnp.any(jnp.isnan(jnp.asarray(mν)))
     # For arrays, handle element-wise
     if a_array.ndim > 0:
-        nan_mask = _get_nan_mask(a, Ωcb0, h, mν, w0, wa, Ωk0)
+        nan_mask = _get_nan_mask(a, Ωcb0, h, mν_nan, w0, wa, Ωk0)
     else:
         # For scalars, check all inputs
-        has_nan = _check_nan_inputs(a, Ωcb0, h, mν, w0, wa, Ωk0)
+        has_nan = _check_nan_inputs(a, Ωcb0, h, mν_nan, w0, wa, Ωk0)
         nan_mask = None
 
     # Physics constants
@@ -560,7 +591,7 @@ def E_a(
     N_eff = 3.044  # Effective number of neutrino species
 
     # Calculate neutrino density at present day for universe constraint
-    Ων0 = ΩνE2(1.0, Ωγ0, mν, N_eff)
+    Ων0 = ΩνE2(1.0, Ωγ0, mν, N_eff, n_massless_ν)
 
     # Dark energy density parameter (closure constraint: Ωγ + Ωcb + Ων + ΩΛ + Ωk = 1)
     ΩΛ0 = 1.0 - (Ωγ0 + Ωcb0 + Ων0 + Ωk0)
@@ -578,7 +609,7 @@ def E_a(
     ΩΛ_a = ΩΛ0 * ρDE_a
 
     # 4. Neutrino component: ΩνE2(a)
-    Ων_a = ΩνE2(a, Ωγ0, mν, N_eff)
+    Ων_a = ΩνE2(a, Ωγ0, mν, N_eff, n_massless_ν)
 
     # 5. Curvature component: Ωk/a²
     Ωk_a = Ωk0 / jnp.power(a, 2.0)
@@ -603,7 +634,7 @@ def E_a(
         return result
 
 
-@jax.jit
+@partial(jax.jit, static_argnames=("n_massless_ν",))
 def E_z(
     z: Union[float, jnp.ndarray],
     Ωcb0: Union[float, jnp.ndarray],
@@ -612,6 +643,7 @@ def E_z(
     w0: Union[float, jnp.ndarray] = -1.0,
     wa: Union[float, jnp.ndarray] = 0.0,
     Ωk0: Union[float, jnp.ndarray] = 0.0,
+    n_massless_ν: int = 0,
 ) -> Union[float, jnp.ndarray]:
     """
     Dimensionless Hubble parameter E(z) = H(z)/H0.
@@ -625,10 +657,10 @@ def E_z(
     a = a_z(z)
 
     # Return E(a) using existing function (which already has validation)
-    return E_a(a, Ωcb0, h, mν=mν, w0=w0, wa=wa, Ωk0=Ωk0)
+    return E_a(a, Ωcb0, h, mν=mν, w0=w0, wa=wa, Ωk0=Ωk0, n_massless_ν=n_massless_ν)
 
 
-@jax.jit
+@partial(jax.jit, static_argnames=("n_massless_ν",))
 def dlogEdloga(
     a: Union[float, jnp.ndarray],
     Ωcb0: Union[float, jnp.ndarray],
@@ -637,6 +669,7 @@ def dlogEdloga(
     w0: Union[float, jnp.ndarray] = -1.0,
     wa: Union[float, jnp.ndarray] = 0.0,
     Ωk0: Union[float, jnp.ndarray] = 0.0,
+    n_massless_ν: int = 0,
 ) -> Union[float, jnp.ndarray]:
     """
     Logarithmic derivative of the Hubble parameter.
@@ -654,13 +687,13 @@ def dlogEdloga(
     N_eff = 3.044  # Effective number of neutrino species
 
     # Calculate neutrino density at present day for universe constraint
-    Ων0 = ΩνE2(1.0, Ωγ0, mν, N_eff)
+    Ων0 = ΩνE2(1.0, Ωγ0, mν, N_eff, n_massless_ν)
 
     # Dark energy density parameter (closure constraint: Ωγ + Ωcb + Ων + ΩΛ + Ωk = 1)
     ΩΛ0 = 1.0 - (Ωγ0 + Ωcb0 + Ων0 + Ωk0)
 
     # Get E(a) for normalization
-    E_a_val = E_a(a, Ωcb0, h, mν=mν, w0=w0, wa=wa, Ωk0=Ωk0)
+    E_a_val = E_a(a, Ωcb0, h, mν=mν, w0=w0, wa=wa, Ωk0=Ωk0, n_massless_ν=n_massless_ν)
 
     # Compute derivatives of density components
     # d/da(Ωγ0/a⁴) = -4*Ωγ0/a⁵
@@ -673,7 +706,7 @@ def dlogEdloga(
     dΩΛ_da = ΩΛ0 * drhoDE_da(a, w0, wa)
 
     # d/da(ΩνE2(a))
-    dΩν_da = dΩνE2da(a, Ωγ0, mν, N_eff)
+    dΩν_da = dΩνE2da(a, Ωγ0, mν, N_eff, n_massless_ν)
 
     # d/da(Ωk0/a²) = -2*Ωk0/a³
     dΩk_da = -2.0 * Ωk0 / jnp.power(a, 3.0)
@@ -688,7 +721,7 @@ def dlogEdloga(
     return (a / E_a_val) * dE_da
 
 
-@jax.jit
+@partial(jax.jit, static_argnames=("n_massless_ν",))
 def Ωm_a(
     a: Union[float, jnp.ndarray],
     Ωcb0: Union[float, jnp.ndarray],
@@ -697,6 +730,7 @@ def Ωm_a(
     w0: Union[float, jnp.ndarray] = -1.0,
     wa: Union[float, jnp.ndarray] = 0.0,
     Ωk0: Union[float, jnp.ndarray] = 0.0,
+    n_massless_ν: int = 0,
 ) -> Union[float, jnp.ndarray]:
     """
     Matter density parameter Ωₘ(a) at scale factor a.
@@ -709,13 +743,13 @@ def Ωm_a(
         Matter density parameter Ωₘ(a).
     """
     # Get E(a)
-    E_a_val = E_a(a, Ωcb0, h, mν=mν, w0=w0, wa=wa, Ωk0=Ωk0)
+    E_a_val = E_a(a, Ωcb0, h, mν=mν, w0=w0, wa=wa, Ωk0=Ωk0, n_massless_ν=n_massless_ν)
 
     # Formula: Ωm(a) = Ωcb0 × a^(-3) / E(a)²
     return Ωcb0 * jnp.power(a, -3.0) / jnp.power(E_a_val, 2.0)
 
 
-@jax.jit
+@partial(jax.jit, static_argnames=("n_massless_ν",))
 def Ωm_a_total(
     a: Union[float, jnp.ndarray],
     Ωcb0: Union[float, jnp.ndarray],
@@ -724,6 +758,7 @@ def Ωm_a_total(
     w0: Union[float, jnp.ndarray] = -1.0,
     wa: Union[float, jnp.ndarray] = 0.0,
     Ωk0: Union[float, jnp.ndarray] = 0.0,
+    n_massless_ν: int = 0,
 ) -> Union[float, jnp.ndarray]:
     """
     Total matter density parameter Ωₘ(a) = Ω_cb(a) + Ω_ν,massive(a) at scale factor a.
@@ -759,10 +794,10 @@ def Ωm_a_total(
     Ωγ0 = 2.469e-5 / (h**2)  # Photon density parameter
     N_eff = 3.044  # Effective number of neutrino species
 
-    E_a_val = E_a(a, Ωcb0, h, mν=mν, w0=w0, wa=wa, Ωk0=Ωk0)
+    E_a_val = E_a(a, Ωcb0, h, mν=mν, w0=w0, wa=wa, Ωk0=Ωk0, n_massless_ν=n_massless_ν)
     # Subtract the massless reference for every supplied species, not just one.
-    Ων_massive_a = ΩνE2(a, Ωγ0, mν, N_eff) - ΩνE2(
-        a, Ωγ0, jnp.zeros_like(jnp.asarray(mν)), N_eff
+    Ων_massive_a = ΩνE2(a, Ωγ0, mν, N_eff, n_massless_ν) - ΩνE2(
+        a, Ωγ0, jnp.zeros_like(jnp.asarray(mν)), N_eff, n_massless_ν
     )
 
     return (Ωcb0 * jnp.power(a, -3.0) + Ων_massive_a) / jnp.power(E_a_val, 2.0)
@@ -824,7 +859,7 @@ _R_PROJECT = (
 )
 
 
-@jax.jit
+@partial(jax.jit, static_argnames=("n_massless_ν",))
 def r̃_z(
     z: Union[float, jnp.ndarray],
     Ωcb0: Union[float, jnp.ndarray],
@@ -833,6 +868,7 @@ def r̃_z(
     w0: Union[float, jnp.ndarray] = -1.0,
     wa: Union[float, jnp.ndarray] = 0.0,
     Ωk0: Union[float, jnp.ndarray] = 0.0,
+    n_massless_ν: int = 0,
 ) -> Union[float, jnp.ndarray]:
     """
     Dimensionless comoving distance r̃(z).
@@ -857,7 +893,7 @@ def r̃_z(
     z = jnp.asarray(z)
     u = jnp.log1p(z).ravel()
     u = jnp.clip(u, -_R_NEG_PANELS * _R_WIDTH, _R_PANELS * _R_WIDTH)
-    params = (Ωcb0, h, mν, w0, wa, Ωk0)
+    params = (Ωcb0, h, mν, w0, wa, Ωk0, n_massless_ν)
     n_neg = _R_NEG_PANELS
 
     def sample(first_panel, n_panels):
@@ -906,7 +942,7 @@ def r̃_z(
     return jnp.where(has_nan, jnp.full_like(result, jnp.nan), result)
 
 
-@jax.jit
+@partial(jax.jit, static_argnames=("n_massless_ν",))
 def d̃M_z(
     z: Union[float, jnp.ndarray],
     Ωcb0: Union[float, jnp.ndarray],
@@ -915,6 +951,7 @@ def d̃M_z(
     w0: Union[float, jnp.ndarray] = -1.0,
     wa: Union[float, jnp.ndarray] = 0.0,
     Ωk0: Union[float, jnp.ndarray] = 0.0,
+    n_massless_ν: int = 0,
 ) -> Union[float, jnp.ndarray]:
     """
     Dimensionless transverse comoving distance d̃M(z).
@@ -935,13 +972,13 @@ def d̃M_z(
         Dimensionless transverse comoving distance
     """
     # Get dimensionless comoving distance
-    r̃ = r̃_z(z, Ωcb0, h, mν=mν, w0=w0, wa=wa, Ωk0=Ωk0)
+    r̃ = r̃_z(z, Ωcb0, h, mν=mν, w0=w0, wa=wa, Ωk0=Ωk0, n_massless_ν=n_massless_ν)
 
     # Apply curvature correction
     return S_of_K(Ωk0, r̃)
 
 
-@jax.jit
+@partial(jax.jit, static_argnames=("n_massless_ν",))
 def d̃A_z(
     z: Union[float, jnp.ndarray],
     Ωcb0: Union[float, jnp.ndarray],
@@ -950,6 +987,7 @@ def d̃A_z(
     w0: Union[float, jnp.ndarray] = -1.0,
     wa: Union[float, jnp.ndarray] = 0.0,
     Ωk0: Union[float, jnp.ndarray] = 0.0,
+    n_massless_ν: int = 0,
 ) -> Union[float, jnp.ndarray]:
     """
     Dimensionless angular diameter distance d̃A(z).
@@ -970,7 +1008,7 @@ def d̃A_z(
         Dimensionless angular diameter distance
     """
     # Get dimensionless transverse comoving distance
-    d̃M = d̃M_z(z, Ωcb0, h, mν=mν, w0=w0, wa=wa, Ωk0=Ωk0)
+    d̃M = d̃M_z(z, Ωcb0, h, mν=mν, w0=w0, wa=wa, Ωk0=Ωk0, n_massless_ν=n_massless_ν)
 
     # Apply (1+z) factor for angular diameter distance
     return d̃M / (1.0 + z)
@@ -1088,7 +1126,7 @@ def S_of_K_jvp(primals, tangents):
     return y, y_dot
 
 
-@jax.jit
+@partial(jax.jit, static_argnames=("n_massless_ν",))
 def r_z(
     z: Union[float, jnp.ndarray],
     Ωcb0: Union[float, jnp.ndarray],
@@ -1097,6 +1135,7 @@ def r_z(
     w0: Union[float, jnp.ndarray] = -1.0,
     wa: Union[float, jnp.ndarray] = 0.0,
     Ωk0: Union[float, jnp.ndarray] = 0.0,
+    n_massless_ν: int = 0,
 ) -> Union[float, jnp.ndarray]:
     """
     Line-of-sight comoving distance r(z) in Mpc.
@@ -1111,13 +1150,13 @@ def r_z(
     c_over_H0 = 2997.92458  # c/H₀ in Mpc when h=1 (speed of light / 100 km/s/Mpc)
 
     # Get conformal distance
-    r_tilde = r̃_z(z, Ωcb0, h, mν=mν, w0=w0, wa=wa, Ωk0=Ωk0)
+    r_tilde = r̃_z(z, Ωcb0, h, mν=mν, w0=w0, wa=wa, Ωk0=Ωk0, n_massless_ν=n_massless_ν)
 
     # Scale to physical units
     return c_over_H0 * r_tilde / h
 
 
-@jax.jit
+@partial(jax.jit, static_argnames=("n_massless_ν",))
 def dM_z(
     z: Union[float, jnp.ndarray],
     Ωcb0: Union[float, jnp.ndarray],
@@ -1126,6 +1165,7 @@ def dM_z(
     w0: Union[float, jnp.ndarray] = -1.0,
     wa: Union[float, jnp.ndarray] = 0.0,
     Ωk0: Union[float, jnp.ndarray] = 0.0,
+    n_massless_ν: int = 0,
 ) -> Union[float, jnp.ndarray]:
     """
     Transverse comoving distance dM(z) in Mpc.
@@ -1142,7 +1182,7 @@ def dM_z(
     c_over_H0 = 2997.92458  # c/H₀ in Mpc when h=1 (speed of light / 100 km/s/Mpc)
 
     # Get conformal distance
-    r_tilde = r̃_z(z, Ωcb0, h, mν=mν, w0=w0, wa=wa, Ωk0=Ωk0)
+    r_tilde = r̃_z(z, Ωcb0, h, mν=mν, w0=w0, wa=wa, Ωk0=Ωk0, n_massless_ν=n_massless_ν)
 
     # Apply curvature correction
     # For flat universe (Ωk0 = 0), S_of_K returns r_tilde
@@ -1152,7 +1192,7 @@ def dM_z(
     return c_over_H0 * r_tilde_curved / h
 
 
-@jax.jit
+@partial(jax.jit, static_argnames=("n_massless_ν",))
 def dA_z(
     z: Union[float, jnp.ndarray],
     Ωcb0: Union[float, jnp.ndarray],
@@ -1161,6 +1201,7 @@ def dA_z(
     w0: Union[float, jnp.ndarray] = -1.0,
     wa: Union[float, jnp.ndarray] = 0.0,
     Ωk0: Union[float, jnp.ndarray] = 0.0,
+    n_massless_ν: int = 0,
 ) -> Union[float, jnp.ndarray]:
     """
     Angular diameter distance dA(z) in Mpc.
@@ -1172,7 +1213,7 @@ def dA_z(
         Angular diameter distance in Mpc
     """
     # Get transverse comoving distance
-    dM = dM_z(z, Ωcb0, h, mν=mν, w0=w0, wa=wa, Ωk0=Ωk0)
+    dM = dM_z(z, Ωcb0, h, mν=mν, w0=w0, wa=wa, Ωk0=Ωk0, n_massless_ν=n_massless_ν)
 
     # Apply (1+z) factor
     return dM / (1.0 + z)
@@ -1191,24 +1232,26 @@ def _growth_source(species):
         ) from None
 
 
-@partial(jax.jit, static_argnames=("source_fn",))
-def _growth_rhs(log_a, u, params, source_fn):
+@partial(jax.jit, static_argnames=("source_fn", "n_massless_ν"))
+def _growth_rhs(log_a, u, params, source_fn, n_massless_ν=0):
     """Numerical RHS specialized on a stable module-level source callable."""
     a = jnp.exp(log_a)
     D, dD_dloga = u
-    dlogE_dloga = dlogEdloga(a, *params)
-    Omega_source_a = source_fn(a, *params)
+    dlogE_dloga = dlogEdloga(a, *params, n_massless_ν=n_massless_ν)
+    Omega_source_a = source_fn(a, *params, n_massless_ν=n_massless_ν)
     du = jnp.array(
         [dD_dloga, -(2.0 + dlogE_dloga) * dD_dloga + 1.5 * Omega_source_a * D]
     )
     return du
 
 
-@partial(jax.jit, static_argnames=("species",))
-def growth_ode_system(log_a, u, Ωcb0, h, mν=0.0, w0=-1.0, wa=0.0, Ωk0=0.0, species="cb"):
+@partial(jax.jit, static_argnames=("species", "n_massless_ν"))
+def growth_ode_system(
+    log_a, u, Ωcb0, h, mν=0.0, w0=-1.0, wa=0.0, Ωk0=0.0, species="cb", n_massless_ν=0
+):
     """Compatibility entry point; the species string is resolved at trace time."""
     return _growth_rhs(
-        log_a, u, (Ωcb0, h, mν, w0, wa, Ωk0), _growth_source(species)
+        log_a, u, (Ωcb0, h, mν, w0, wa, Ωk0), _growth_source(species), n_massless_ν
     )
 
 
@@ -1307,7 +1350,8 @@ def _growth_solve(log_a_eval, params, species):
 
 
 def growth_solver(
-    a_span, Ωcb0, h, mν=0.0, w0=-1.0, wa=0.0, Ωk0=0.0, return_both=False, species="cb"
+    a_span, Ωcb0, h, mν=0.0, w0=-1.0, wa=0.0, Ωk0=0.0, return_both=False, species="cb",
+    n_massless_ν=0,
 ):
     """
     Solve the growth factor ODE.
@@ -1369,7 +1413,7 @@ def growth_solver(
     log_a_max = _GROWTH_LOG_A_MAX
 
     # Integration arguments
-    args = (Ωcb0, h, mν, w0, wa, Ωk0)
+    args = (Ωcb0, h, mν, w0, wa, Ωk0, n_massless_ν)
 
     # No normalization - return raw ODE solution to match Effort.jl
     # (Effort.jl does not normalize D(z) to D(z=0) = 1)
@@ -1488,9 +1532,9 @@ def growth_solver(
             return result
 
 
-@partial(jax.jit, static_argnames=("species",))
+@partial(jax.jit, static_argnames=("species", "n_massless_ν"))
 def D_z(
-    z, Ωcb0, h, mν=0.0, w0=-1.0, wa=0.0, Ωk0=0.0, species="cb"
+    z, Ωcb0, h, mν=0.0, w0=-1.0, wa=0.0, Ωk0=0.0, species="cb", n_massless_ν=0
 ) -> Union[float, jnp.ndarray]:
     """
     Linear growth factor D(z).
@@ -1525,7 +1569,8 @@ def D_z(
         if jnp.isscalar(z) or z_array.ndim == 0:
             a_span = jnp.array([a])
             D_result = growth_solver(
-                a_span, Ωcb0, h, mν=mν, w0=w0, wa=wa, Ωk0=Ωk0, species=species
+                a_span, Ωcb0, h, mν=mν, w0=w0, wa=wa, Ωk0=Ωk0, species=species,
+                n_massless_ν=n_massless_ν,
             )
             return D_result[0]
         else:
@@ -1533,7 +1578,8 @@ def D_z(
             # redshifts at a harmless placeholder and restore their mask below.
             a_array = a
             return growth_solver(
-                a_array, Ωcb0, h, mν=mν, w0=w0, wa=wa, Ωk0=Ωk0, species=species
+                a_array, Ωcb0, h, mν=mν, w0=w0, wa=wa, Ωk0=Ωk0, species=species,
+                n_massless_ν=n_massless_ν,
             )
 
     def return_nan():
@@ -1553,9 +1599,9 @@ def D_z(
     return jnp.where(z_nan_mask, jnp.full_like(result, jnp.nan), result)
 
 
-@partial(jax.jit, static_argnames=("species",))
+@partial(jax.jit, static_argnames=("species", "n_massless_ν"))
 def f_z(
-    z, Ωcb0, h, mν=0.0, w0=-1.0, wa=0.0, Ωk0=0.0, species="cb"
+    z, Ωcb0, h, mν=0.0, w0=-1.0, wa=0.0, Ωk0=0.0, species="cb", n_massless_ν=0
 ) -> Union[float, jnp.ndarray]:
     """
     Growth rate f(z) = d log D / d log a.
@@ -1594,6 +1640,7 @@ def f_z(
             Ωk0=Ωk0,
             return_both=True,
             species=species,
+            n_massless_ν=n_massless_ν,
         )
 
         # Growth rate: f = (1/D) * dD/d(log a)
@@ -1614,6 +1661,7 @@ def f_z(
             Ωk0=Ωk0,
             return_both=True,
             species=species,
+            n_massless_ν=n_massless_ν,
         )
 
         # Growth rate: f = (1/D) * dD/d(log a) element-wise
@@ -1625,8 +1673,10 @@ def f_z(
         return jnp.where(input_nan, jnp.full_like(f_array, jnp.nan), f_array)
 
 
-@partial(jax.jit, static_argnames=("species",))
-def D_f_z(z, Ωcb0, h, mν=0.0, w0=-1.0, wa=0.0, Ωk0=0.0, species="cb"):
+@partial(jax.jit, static_argnames=("species", "n_massless_ν"))
+def D_f_z(
+    z, Ωcb0, h, mν=0.0, w0=-1.0, wa=0.0, Ωk0=0.0, species="cb", n_massless_ν=0
+):
     """
     Linear growth factor and growth rate (D(z), f(z)).
 
@@ -1655,6 +1705,7 @@ def D_f_z(z, Ωcb0, h, mν=0.0, w0=-1.0, wa=0.0, Ωk0=0.0, species="cb"):
             Ωk0=Ωk0,
             return_both=True,
             species=species,
+            n_massless_ν=n_massless_ν,
         )
 
         # Growth rate: f = (1/D) * dD/d(log a)
@@ -1677,6 +1728,7 @@ def D_f_z(z, Ωcb0, h, mν=0.0, w0=-1.0, wa=0.0, Ωk0=0.0, species="cb"):
             Ωk0=Ωk0,
             return_both=True,
             species=species,
+            n_massless_ν=n_massless_ν,
         )
 
         # Growth rate: f = (1/D) * dD/d(log a) element-wise
@@ -1689,7 +1741,7 @@ def D_f_z(z, Ωcb0, h, mν=0.0, w0=-1.0, wa=0.0, Ωk0=0.0, species="cb"):
         )
 
 
-@jax.jit
+@partial(jax.jit, static_argnames=("n_massless_ν",))
 def ρc_z(
     z: Union[float, jnp.ndarray],
     Ωcb0: Union[float, jnp.ndarray],
@@ -1698,11 +1750,12 @@ def ρc_z(
     w0: Union[float, jnp.ndarray] = -1.0,
     wa: Union[float, jnp.ndarray] = 0.0,
     Ωk0: Union[float, jnp.ndarray] = 0.0,
+    n_massless_ν: int = 0,
 ) -> Union[float, jnp.ndarray]:
     # Critical density: ρc(z) = 3H²(z)/(8πG) = ρc0 × h² × E²(z)
     # where ρc0 = 2.7754×10¹¹ M☉/Mpc³ (in h=1 units)
     rho_c0_h2 = 2.7754e11  # M☉/Mpc³ in h² units
-    E_z_val = E_z(z, Ωcb0, h, mν=mν, w0=w0, wa=wa, Ωk0=Ωk0)
+    E_z_val = E_z(z, Ωcb0, h, mν=mν, w0=w0, wa=wa, Ωk0=Ωk0, n_massless_ν=n_massless_ν)
     return rho_c0_h2 * h**2 * E_z_val**2
 
 
@@ -1721,7 +1774,7 @@ def Ωtot_z(
     return jnp.ones_like(z_array)
 
 
-@jax.jit
+@partial(jax.jit, static_argnames=("n_massless_ν",))
 def dL_z(
     z: Union[float, jnp.ndarray],
     Ωcb0: Union[float, jnp.ndarray],
@@ -1730,6 +1783,7 @@ def dL_z(
     w0: Union[float, jnp.ndarray] = -1.0,
     wa: Union[float, jnp.ndarray] = 0.0,
     Ωk0: Union[float, jnp.ndarray] = 0.0,
+    n_massless_ν: int = 0,
 ) -> Union[float, jnp.ndarray]:
     """
     Luminosity distance at redshift z.
@@ -1750,7 +1804,7 @@ def dL_z(
         Luminosity distance in Mpc
     """
     # Get transverse comoving distance
-    dM = dM_z(z, Ωcb0, h, mν=mν, w0=w0, wa=wa, Ωk0=Ωk0)
+    dM = dM_z(z, Ωcb0, h, mν=mν, w0=w0, wa=wa, Ωk0=Ωk0, n_massless_ν=n_massless_ν)
 
     # Apply (1+z) factor for luminosity distance
     return dM * (1.0 + z)
