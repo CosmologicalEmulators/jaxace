@@ -1273,17 +1273,16 @@ class TestGrowthSpeciesPrescriptions:
 
         # dD/dh matches a central finite difference tightly: h enters
         # growth_solver's ODE parameters smoothly, and reverse-mode AD
-        # through diffrax's adjoint reproduces it to high precision.
+        # through the growth solve reproduces it to high precision.
         eps = 1e-6
         fd_h = (D_species_m(0.3, 0.67 + eps) - D_species_m(0.3, 0.67 - eps)) / (
             2 * eps
         )
         assert np.isclose(grad_h, fd_h, rtol=1e-3)
 
-        # dD/dmν is checked against a converged solve in
-        # TestGrowthParameterGradients, which is the only reference that can
-        # resolve it: a finite difference of D_z itself measures the adaptive
-        # mesh's own bias rather than the growth factor's derivative.
+        # dD/dmν is checked against a converged solve in TestGrowthSolve; a
+        # finite difference of D_z with a tiny step would only measure the
+        # Akima knots of the neutrino spline.
         forward_mν = jax.jvp(
             lambda m: D_species_m(m, 0.67), (0.3,), (1.0,)
         )[1]
@@ -1308,101 +1307,81 @@ _GROWTH_GRADIENT_COSMOLOGIES = {
     "massless": jnp.array([0.28, 0.64, 0.00, -1.1, -0.1, -0.01]),
 }
 
-# Captured from the implementation that solved and interpolated inline, before
-# the custom-JVP wrapper: the wrapper must not move the primal.
-_GROWTH_EXPECTED_PRIMAL = {
-    "cb": (
-        [
-            0.7164980008927855,
-            0.5583289646700335,
-            0.4471420390903573,
-            0.3135763214059083,
-            0.16198110577759123,
-        ],
-        [
-            0.5093348345435195,
-            0.7142972570242886,
-            0.8232849410612403,
-            0.9164400289699257,
-            0.976125581710291,
-        ],
-    ),
-    "m": (
-        [
-            0.7234896505867547,
-            0.5633745204791195,
-            0.45090023391555323,
-            0.31590020911341626,
-            0.16289077036634123,
-        ],
-        [
-            0.5108092971318466,
-            0.7163251470392361,
-            0.825593313982002,
-            0.9189641739073662,
-            0.9786996448066972,
-        ],
-    ),
-}
-
-
-class TestGrowthParameterGradients:
-    """Growth derivatives with respect to the ODE parameters.
-
-    The adaptive controller sizes its ~20 steps from the local error of D
-    alone, so the derivative of what the solve returns is not the derivative of
-    the converged growth factor: for mν the two differ by ~0.8%. growth_solver
-    therefore takes parameter derivatives on a uniform mesh, and the reference
-    here has to come from a converged mesh too -- finite-differencing D_z
-    itself would only re-measure the adaptive mesh's bias.
+def _reference_growth(log_a, params, species, steps=None):
     """
+    [D, f] from an independent diffrax Tsit5 solve of the growth ODE.
+
+    ``steps=None`` is adaptive with rtol=1e-10 (values); an integer is a
+    uniform mesh of that many steps (finite-difference derivatives).
+    """
+    source = background._growth_source(species)
+    lo, hi = background._GROWTH_LOG_A_MIN, background._GROWTH_LOG_A_MAX
+    if steps is None:
+        controller = diffrax.PIDController(rtol=1e-10, atol=1e-12)
+        dt0, max_steps = 0.01, 100000
+    else:
+        controller = diffrax.ConstantStepSize()
+        dt0, max_steps = (hi - lo) / steps, steps + 1
+    solution = diffrax.diffeqsolve(
+        diffrax.ODETerm(
+            lambda t, u, args: background._growth_rhs(t, u, args, source)
+        ),
+        diffrax.Tsit5(),
+        t0=lo,
+        t1=hi,
+        dt0=dt0,
+        y0=background._GROWTH_U0,
+        args=tuple(params),
+        saveat=diffrax.SaveAt(dense=True),
+        stepsize_controller=controller,
+        max_steps=max_steps,
+    )
+    state = jax.vmap(solution.evaluate)(log_a)
+    return jnp.stack([state[:, 0], state[:, 1] / state[:, 0]])
+
+
+class TestGrowthSolve:
+    """Fixed-step RK4 growth solve against independent diffrax references."""
 
     PARAM_NAMES = ("Ωcb0", "h", "mν", "w0", "wa", "Ωk0")
-    Z = jnp.array([0.0, 0.5, 1.0, 2.0])
+    Z = jnp.array([0.0, 0.5, 1.0, 2.0, 10.0, 100.0])
     LOG_A = jnp.log(1.0 / (1.0 + Z))
 
-    # Steps for the reference solve. Its derivatives are converged to ~1e-6 in
-    # every parameter, an order below the tolerances asserted against it.
+    # Uniform mesh of the finite-difference reference derivatives. dD/dmν
+    # converges only as ~1/steps because the Akima spline in ΩνE2 makes
+    # ∂(RHS)/∂mν discontinuous at its knots: against a 32000-step reference
+    # this mesh is off by 1e-4, every other parameter by <1e-8.
     REFERENCE_STEPS = 8000
 
-    # Worst measured error over these three cosmologies, both species, and both
-    # D and f. mν is the outlier because ΩνE2 reads a C¹-only Akima spline, so
-    # ∂(RHS)/∂mν is discontinuous at every knot and refining the mesh converges
-    # only slowly; on the 1000-step derivative mesh the worst case is 2.1e-4
-    # (heavy_nu, species "m"). The others sit at or below 4e-6.
-    RTOL_MNU = 3e-4
-    RTOL_OTHER = 1e-5
-
-    def _converged(self, params, species):
-        """[D, f] from a mesh fine enough to converge the parameter derivatives."""
-        span = background._GROWTH_LOG_A_MAX - background._GROWTH_LOG_A_MIN
-        state = background._growth_diffeqsolve(
-            self.LOG_A,
-            tuple(params),
-            species,
-            stepsize_controller=diffrax.ConstantStepSize(),
-            dt0=span / self.REFERENCE_STEPS,
-            adjoint=diffrax.RecursiveCheckpointAdjoint(),
-            max_steps=self.REFERENCE_STEPS + 1,
-        )
-        return jnp.stack([state[:, 0], state[:, 1] / state[:, 0]])
+    # Worst measured relative errors over the three cosmologies and both
+    # species, against REFERENCE_STEPS: values below 1e-8; derivatives of
+    # D and f below 1e-6 except mν, which is 4e-4 at _GROWTH_STEPS = 2000.
+    RTOL_VALUE = 1e-7
+    RTOL_MNU = 1e-3
+    RTOL_OTHER = 1e-6
 
     def _solved(self, params, species):
-        """[D, f] from the wrapped solve that growth_solver actually calls."""
         state = background._growth_solve(self.LOG_A, tuple(params), species)
         return jnp.stack([state[:, 0], state[:, 1] / state[:, 0]])
 
     def _reference_derivative(self, params, index, species, eps=1e-4):
         step = jnp.zeros_like(params).at[index].set(eps)
         return (
-            self._converged(params + step, species)
-            - self._converged(params - step, species)
+            _reference_growth(self.LOG_A, params + step, species, self.REFERENCE_STEPS)
+            - _reference_growth(self.LOG_A, params - step, species, self.REFERENCE_STEPS)
         ) / (2 * eps)
 
     @pytest.mark.parametrize("species", ["cb", "m"])
     @pytest.mark.parametrize("name", ["fiducial", "heavy_nu", "massless"])
+    def test_values_match_tight_adaptive_solve(self, name, species):
+        params = _GROWTH_GRADIENT_COSMOLOGIES[name]
+        reference = _reference_growth(self.LOG_A, params, species)
+        assert np.allclose(self._solved(params, species), reference, rtol=self.RTOL_VALUE, atol=0)
+
+    @pytest.mark.parametrize("species", ["cb", "m"])
+    @pytest.mark.parametrize("name", ["fiducial", "heavy_nu", "massless"])
     def test_parameter_gradients_match_converged_finite_difference(self, name, species):
-        """Reverse-mode AD reproduces a finite difference of the converged solve."""
+        """Reverse-mode AD reproduces a finite difference of a converged solve."""
         params = _GROWTH_GRADIENT_COSMOLOGIES[name]
         jacobian = jax.jacrev(lambda p: self._solved(p, species))(params)
 
@@ -1420,11 +1399,10 @@ class TestGrowthParameterGradients:
 
     @pytest.mark.parametrize("species", ["cb", "m"])
     def test_forward_and_reverse_parameter_gradients_agree(self, species):
-        """Both AD modes read the same custom JVP rule, so they cannot drift."""
         params = _GROWTH_GRADIENT_COSMOLOGIES["fiducial"]
         reverse = jax.jacrev(lambda p: self._solved(p, species))(params)
         forward = jax.jacfwd(lambda p: self._solved(p, species))(params)
-        assert np.allclose(reverse, forward, rtol=0, atol=1e-12)
+        assert np.allclose(reverse, forward, rtol=1e-12, atol=1e-12)
 
     @pytest.mark.parametrize("name", ["fiducial", "massless"])
     def test_parameter_gradients_are_finite(self, name):
@@ -1434,65 +1412,27 @@ class TestGrowthParameterGradients:
             jacobian = jax.jacrev(lambda p, s=species: self._solved(p, s))(params)
             assert jnp.all(jnp.isfinite(jacobian)), f"{name}/{species}"
 
-    def test_differentiating_the_adaptive_solve_is_the_defect_being_fixed(self):
-        """Guard the wrapper: without it, dD/dmν is ~300x further from truth."""
-        params = _GROWTH_GRADIENT_COSMOLOGIES["fiducial"]
-        index = self.PARAM_NAMES.index("mν")
-        reference = self._reference_derivative(params, index, "cb")
-        scale = jnp.max(jnp.abs(reference))
-
-        def adaptive(p):
-            state = background._growth_adaptive_solve(self.LOG_A, tuple(p), "cb")
-            return jnp.stack([state[:, 0], state[:, 1] / state[:, 0]])
-
-        unwrapped = jax.jacrev(adaptive)(params)[..., index]
-        wrapped = jax.jacrev(lambda p: self._solved(p, "cb"))(params)[..., index]
-
-        error_unwrapped = jnp.max(jnp.abs(unwrapped - reference)) / scale
-        error_wrapped = jnp.max(jnp.abs(wrapped - reference)) / scale
-        assert error_unwrapped > 1e-3
-        assert error_wrapped < self.RTOL_MNU
-        assert error_wrapped * 100 < error_unwrapped
-
     def test_outer_grad_composes_through_D_z(self):
-        """The JVP rule must transpose correctly inside a larger reverse graph."""
         params = _GROWTH_GRADIENT_COSMOLOGIES["fiducial"]
 
         def loss(p, growth):
             return jnp.sum(growth(p, "cb")[0] ** 2)
 
+        reference = lambda p, species: _reference_growth(
+            self.LOG_A, p, species, self.REFERENCE_STEPS
+        )
         gradient = jax.jit(jax.grad(lambda p: loss(p, self._solved)))(params)
         assert jnp.all(jnp.isfinite(gradient))
 
         eps = 1e-4
         for index, param in enumerate(self.PARAM_NAMES):
             step = jnp.zeros_like(params).at[index].set(eps)
-            reference = (
-                loss(params + step, self._converged)
-                - loss(params - step, self._converged)
+            expected = (
+                loss(params + step, reference) - loss(params - step, reference)
             ) / (2 * eps)
             rtol = self.RTOL_MNU if param == "mν" else self.RTOL_OTHER
-            assert np.isclose(gradient[index], reference, rtol=rtol, atol=1e-9), param
+            assert np.isclose(gradient[index], expected, rtol=rtol, atol=1e-9), param
 
-    @pytest.mark.parametrize("species", ["cb", "m"])
-    def test_wrapper_forwards_the_adaptive_primal_bitwise(self, species):
-        """The custom JVP rule must not perturb the primal by a single ulp."""
-        for params in _GROWTH_GRADIENT_COSMOLOGIES.values():
-            wrapped = background._growth_solve(self.LOG_A, tuple(params), species)
-            direct = background._growth_adaptive_solve(
-                self.LOG_A, tuple(params), species
-            )
-            assert jnp.array_equal(wrapped, direct)
-
-    @pytest.mark.parametrize("species", ["cb", "m"])
-    def test_growth_values_are_bitwise_unchanged(self, species):
-        """D_z and f_z must be untouched by the derivative machinery."""
-        z = jnp.array([0.0, 0.5, 1.0, 2.0, 5.0])
-        expected_D, expected_f = _GROWTH_EXPECTED_PRIMAL[species]
-        D = D_z(z, 0.3, 0.67, mν=0.06, w0=-0.9, wa=0.2, Ωk0=0.01, species=species)
-        f = f_z(z, 0.3, 0.67, mν=0.06, w0=-0.9, wa=0.2, Ωk0=0.01, species=species)
-        assert np.array_equal(np.asarray(D), np.array(expected_D))
-        assert np.array_equal(np.asarray(f), np.array(expected_f))
 
 
 if __name__ == "__main__":

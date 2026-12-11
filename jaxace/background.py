@@ -12,13 +12,6 @@ from typing import Optional, Union
 
 import jax
 import jax.numpy as jnp
-if not hasattr(jax.core, "get_aval") and hasattr(jax, "typeof"):
-    # Compatibility for diffrax/equinox releases that still call the removed
-    # JAX private helper `jax.core.get_aval` under autodiff.  JAX 0.10 replaced
-    # it with the public `jax.typeof` API.
-    jax.core.get_aval = jax.typeof
-
-import diffrax
 from .utils import prepare_akima_spline, evaluate_akima_spline
 import quadax
 
@@ -1284,148 +1277,98 @@ def growth_ode_system(log_a, u, Ωcb0, h, mν=0.0, w0=-1.0, wa=0.0, Ωk0=0.0, sp
 
 
 # Integration range and initial conditions, following Effort.jl: start in deep
-# matter domination, stop slightly past the present day. Held at module scope so
-# that the primal solve and the derivative solve below share them exactly.
+# matter domination, stop slightly past the present day.
 _GROWTH_AMIN = 1.0 / 139.0
 _GROWTH_LOG_A_MIN = jnp.log(_GROWTH_AMIN)
 _GROWTH_LOG_A_MAX = jnp.log(1.01)
 _GROWTH_U0 = jnp.array([_GROWTH_AMIN, _GROWTH_AMIN])  # [D, dD/d(log a)] at a_min
 
-# Number of uniform log(a) steps used for the *derivative* solve only.
+# Number of uniform log(a) steps of the fixed-step RK4 growth solve.
 #
-# The adaptive controller sizes steps from the local error of D alone and
-# settles on ~20 steps (0.34 in log a) across the range. That resolves D to
-# rtol=1e-6 but not its parameter sensitivities: mν enters only through
-# y = mν a / (k_B T_ν), and F(y) is an Akima spline whose low-y knots are
-# spaced 12.3% apart in y, i.e. 0.116 in log a. An Akima spline is C¹ only, so
-# ∂(RHS)/∂mν is discontinuous at every knot, and a 20-step mesh straddles
-# several knots per step — which biases dD/dmν by ~1% no matter which adjoint
-# or AD mode is used (diffrax already freezes the mesh for AD via the
-# stop_gradient on its PID step factor, so the bias is a property of the mesh,
-# not of the differentiation).
-#
-# A uniform log(a) mesh is the matched shape here, since the knots are
-# themselves uniform in log a. Against a 16000-step reference, dD/dmν has a
-# worst-case relative error of 1e-3 (species "m") at 250 steps, 3e-4 at 1000,
-# and 2e-5 at 4000; every other parameter is below 2e-7 at all three. The
-# derivative's cost grows linearly with the step count. 1000 steps is where
-# the tangent's error on D itself, for a 1-sigma parameter step, falls to
-# 1e-6, the rtol the primal solve is held to; finer meshes buy accuracy the
-# primal value does not have.
-_GROWTH_DERIVATIVE_STEPS = 1000
+# D and f converge at fourth order and are already within 1e-7 of an adaptive
+# rtol=1e-10 solve at 125 steps (worst over seven cosmologies, both species,
+# 0 <= z <= 138, including heavy neutrinos, extreme w0/wa and Ωk0 = ±0.05);
+# they sit at 6e-9 from 500 steps on. The parameter derivatives converge as
+# fast, except dD/dmν: ΩνE2 reads an Akima spline that is C¹ only, so
+# ∂A/∂mν jumps at every knot and a step containing a knot is only first-order
+# accurate. Against a 32000-step Tsit5 forward-mode reference, the worst
+# relative error of dD/dmν (dlnD/dmν for f) is 3.9e-4 (5.7e-4) at 500 steps,
+# 2.6e-4 (5.2e-4) at 1000 and 8.5e-5 (3.3e-4) at 2000; all other parameters
+# are below 2e-7 at every one of these. The cost grows linearly with the step
+# count; 2000 steps puts dD/dmν more than an order of magnitude below the 1.1e-3
+# of a 1000-step Tsit5 derivative mesh, measured against the same reference.
+_GROWTH_STEPS = 2000
 
 
-def _growth_diffeqsolve(
-    log_a_eval, params, species, stepsize_controller, dt0, adjoint, max_steps
-):
+def _growth_coefficients(log_a, params, source_fn):
     """
-    Integrate the growth ODE and sample its dense solution at ``log_a_eval``.
+    Matrices A(log a) of the linear growth system y' = A y, y = [D, dD/dlog a].
 
-    ``params`` is the ``(Ωcb0, h, mν, w0, wa, Ωk0)`` tuple threaded into
-    :func:`growth_ode_system`; ``species`` is a static Python string.
+    The background is evaluated once over the whole array ``log_a``.
 
     Returns:
-        Array of shape ``(len(log_a_eval), 2)`` holding [D, dD/dlog a].
+        Array of shape ``(*log_a.shape, 2, 2)``.
     """
-
-    # Resolve once; only numerical cosmological parameters enter Diffrax args.
-    source_fn = _growth_source(species)
-    def odefunc(log_a, u, args):
-        return _growth_rhs(log_a, u, args, source_fn)
-
-    solution = diffrax.diffeqsolve(
-        terms=diffrax.ODETerm(odefunc),
-        solver=diffrax.Tsit5(),  # Same as Effort.jl
-        t0=_GROWTH_LOG_A_MIN,
-        t1=_GROWTH_LOG_A_MAX,
-        dt0=dt0,
-        y0=_GROWTH_U0,
-        args=params,
-        saveat=diffrax.SaveAt(dense=True),
-        stepsize_controller=stepsize_controller,
-        adjoint=adjoint,
-        max_steps=max_steps,
-    )
-    return jax.vmap(solution.evaluate)(log_a_eval)
-
-
-def _growth_adaptive_solve(log_a_eval, params, species):
-    """
-    Adaptive growth-ODE solve, exactly as Effort.jl configures it.
-
-    Returns:
-        Array of shape ``(len(log_a_eval), 2)`` holding [D, dD/dlog a].
-    """
-    return _growth_diffeqsolve(
-        log_a_eval,
-        params,
-        species,
-        stepsize_controller=diffrax.PIDController(rtol=1e-6, atol=1e-8),
-        dt0=0.01,  # Larger initial step
-        adjoint=diffrax.RecursiveCheckpointAdjoint(),
-        max_steps=10000,  # Increased from default
+    a = jnp.exp(log_a)
+    b = 2.0 + dlogEdloga(a, *params)
+    c = 1.5 * source_fn(a, *params)
+    zero = jnp.zeros_like(a)
+    return jnp.stack(
+        [jnp.stack([zero, jnp.ones_like(a)], -1), jnp.stack([c, -b], -1)], -2
     )
 
 
-@partial(jax.custom_jvp, nondiff_argnums=(2,))
+def _rk4_matrix(A0, Am, A1, dt):
+    """
+    Matrix M with y(t + dt) = M y(t) for one RK4 step of y' = A(t) y.
+
+    ``A0``, ``Am``, ``A1`` are A at t, t + dt/2 and t + dt; ``dt`` is
+    broadcast against their leading axes.
+    """
+    I = jnp.eye(2)
+    dt = dt[..., None, None]
+    K1 = A0
+    K2 = Am @ (I + 0.5 * dt * K1)
+    K3 = Am @ (I + 0.5 * dt * K2)
+    K4 = A1 @ (I + dt * K3)
+    return I + dt / 6.0 * (K1 + 2.0 * K2 + 2.0 * K3 + K4)
+
+
 def _growth_solve(log_a_eval, params, species):
     """
-    Growth ODE solution [D, dD/dlog a] at ``log_a_eval``, with a stable derivative.
+    Growth ODE solution [D, dD/dlog a] at ``log_a_eval``.
 
-    The primal is the adaptive Tsit5 solve. Derivatives with respect to
-    ``params`` are redirected onto a uniform mesh by the custom JVP rule below;
-    see :data:`_GROWTH_DERIVATIVE_STEPS` for why the adaptive mesh cannot be
-    used for them.
+    The system is linear, y' = A(log a) y, so one RK4 step is a 2x2 matrix
+    M_n. The step matrices of the whole mesh are built in one vectorised pass
+    and their cumulative products y_n = M_n ... M_1 y_0 are taken with a
+    log-depth associative scan. Each requested point is reached by one RK4
+    step of length ``log_a - log_a_n`` from the mesh node n at or below it.
+    ``log_a_eval`` must lie within the integration range.
 
     Returns:
         Array of shape ``(len(log_a_eval), 2)`` holding [D, dD/dlog a].
     """
-    return _growth_adaptive_solve(log_a_eval, params, species)
+    source_fn = _growth_source(species)
+    n = _GROWTH_STEPS
+    h = (_GROWTH_LOG_A_MAX - _GROWTH_LOG_A_MIN) / n
 
+    # Mesh nodes and step midpoints, interleaved: node k sits at index 2k.
+    nodes = _GROWTH_LOG_A_MIN + 0.5 * h * jnp.arange(2 * n + 1)
+    A = _growth_coefficients(nodes, params, source_fn)
+    M = _rk4_matrix(A[0:-1:2], A[1::2], A[2::2], jnp.full(n, h))
+    steps = jax.lax.associative_scan(lambda first, second: second @ first, M)
+    states = jnp.concatenate([_GROWTH_U0[None], steps @ _GROWTH_U0], axis=0)
 
-@_growth_solve.defjvp
-def _growth_solve_jvp(species, primals, tangents):
-    """
-    Tangents for :func:`_growth_solve`, taken on a mesh that resolves them.
-
-    A custom JVP (rather than a custom VJP) keeps the wrapper differentiable in
-    both directions: JAX obtains the VJP by transposing this rule, so
-    ``jax.grad`` and ``jax.jvp`` both compose through it.
-    """
-    log_a_eval, params = primals
-    d_log_a_eval, d_params = tangents
-
-    # Evaluation-point tangents differentiate only the dense interpolation, not
-    # the mesh, so the adaptive primal supplies them unchanged.
-    primal_out, eval_tangent = jax.jvp(
-        lambda points: _growth_adaptive_solve(points, params, species),
-        (log_a_eval,),
-        (d_log_a_eval,),
+    k = jnp.clip(jnp.floor((log_a_eval - _GROWTH_LOG_A_MIN) / h).astype(int), 0, n - 1)
+    dt = log_a_eval - (_GROWTH_LOG_A_MIN + k * h)
+    A_mid, A_end = jnp.split(
+        _growth_coefficients(
+            jnp.concatenate([log_a_eval - 0.5 * dt, log_a_eval]), params, source_fn
+        ),
+        2,
     )
-
-    # Parameter tangents need the uniform mesh. Its sensitivity matrix
-    # ∂(D, dD/dlog a)/∂params is computed forward-mode from the primals alone
-    # (DirectAdjoint supports forward mode), so the tangent below is a
-    # contraction that is linear in ``d_params`` and transposes to a
-    # contraction. Reverse mode then never differentiates back through the
-    # uniform-mesh steps.
-    sensitivity = jax.jacfwd(
-        lambda p: _growth_diffeqsolve(
-            log_a_eval,
-            p,
-            species,
-            stepsize_controller=diffrax.ConstantStepSize(),
-            dt0=(_GROWTH_LOG_A_MAX - _GROWTH_LOG_A_MIN) / _GROWTH_DERIVATIVE_STEPS,
-            adjoint=diffrax.DirectAdjoint(),
-            max_steps=_GROWTH_DERIVATIVE_STEPS + 1,
-        )
-    )(params)
-    param_tangent = sum(
-        jnp.tensordot(column, tangent, axes=jnp.ndim(tangent))
-        for column, tangent in zip(sensitivity, d_params)
-    )
-
-    return primal_out, eval_tangent + param_tangent
+    M = _rk4_matrix(A[2 * k], A_mid, A_end, dt)
+    return jnp.einsum("pij,pj->pi", M, states[k])
 
 
 def growth_solver(
@@ -1463,12 +1406,9 @@ def growth_solver(
     of order $f_\\nu = \\Omega_\\nu / \\Omega_m$ relative to a full multi-fluid
     (e.g. Boltzmann-code) growth calculation.
 
-    The ODE is integrated adaptively, but differentiated on a uniform log(a)
-    mesh (:data:`_GROWTH_DERIVATIVE_STEPS`), because the adaptive mesh is sized
-    by the local error of D alone and does not resolve the parameter
-    sensitivities. Derivatives therefore approximate those of the converged
-    growth factor rather than those of the adaptive solve itself; the two
-    differ by ~1% in $m_\\nu$. Both AD modes are supported.
+    The ODE is integrated with a fixed-step RK4 scheme on a uniform log(a) mesh
+    (:data:`_GROWTH_STEPS`), written as a cumulative product of 2x2 step
+    matrices so that it is differentiable by plain autodiff in both modes.
 
     Returns:
         Growth factor D(a) or tuple (D, dD/dloga) if return_both=True.
@@ -1506,8 +1446,7 @@ def growth_solver(
     # One solve serves every evaluation point: the two range endpoints used by
     # the extrapolation branches, followed by the requested points. Points
     # outside the integration range take those branches, so the solution is
-    # sampled at their clamped positions: the dense solution is NaN outside the
-    # range, and a NaN tangent there would survive the selection below.
+    # sampled at their clamped positions, which keeps their tangents finite.
     sampled = _growth_solve(
         jnp.concatenate(
             [

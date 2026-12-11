@@ -18,11 +18,12 @@ def test_scalar_growth_reference(species):
         selected = rows[(rows[:, 0] == mass) & (rows[:, 1] == (species == "m"))]
         z = jnp.asarray(selected[:, 2])
         d, f = D_f_z(z, .1424/.67**2, .67, mν=mass, species=species)
-        # Under jax 0.10.2 the commit that froze this fixture reproduces its
-        # mν=0.75 rows only to 3e-11 in E and 5e-10 in D and f (the other masses
-        # to 1e-14), so tighter tolerances test the jax/XLA build, not the code.
-        np.testing.assert_allclose(d, selected[:, 4], rtol=1e-9, atol=2e-12)
-        np.testing.assert_allclose(f, selected[:, 5], rtol=1e-9, atol=2e-12)
+        # The fixture holds the output of the adaptive rtol=1e-6 Tsit5 solve,
+        # which is off from the converged solution by up to 7e-7 in D and 3e-6
+        # in f; the fixed-step RK4 solve is within 3e-9 of it (an rtol=1e-10
+        # adaptive reference, see TestGrowthSolve).
+        np.testing.assert_allclose(d, selected[:, 4], rtol=1e-6, atol=2e-12)
+        np.testing.assert_allclose(f, selected[:, 5], rtol=5e-6, atol=2e-12)
         np.testing.assert_allclose(E_z(z, .1424/.67**2, .67, mν=mass), selected[:, 3], rtol=1e-10)
 
 
